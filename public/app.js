@@ -5,6 +5,7 @@ const OP = {};
 
 const api = async (url, opt = {}) => {
   const r = await fetch("/api" + url, { headers: { "Content-Type": "application/json" }, ...opt });
+  if (r.status === 401) location.replace("/login");
   if (!r.ok) throw new Error(r.status);
   return r.status === 204 ? null : r.json();
 };
@@ -48,13 +49,33 @@ function render() {
   document.querySelectorAll("[data-f]").forEach((a) => (a.href = `/api/plans/${plan.id}/export/${a.dataset.f}`));
   prog();
 }
+let pendingSave = Promise.resolve();
+function persist(target, snapshot) {
+  pendingSave = pendingSave.catch(() => {}).then(async () => {
+    await api("/plans/" + target.id, { method: "PUT", body: JSON.stringify({data: snapshot, previousData: target.data}) });
+    target.data = snapshot;
+    if (target === plan && JSON.stringify(S) === JSON.stringify(snapshot)) $("#st").textContent = "Salvo";
+  }).catch(error => {
+    $("#st").textContent = error.message === "409" ? "Conflito: copie suas alterações e reabra o plano." : "Erro ao salvar";
+    throw error;
+  });
+  return pendingSave;
+}
 function save() {
   $("#st").textContent = "Salvando…";
   clearTimeout(timer);
-  timer = setTimeout(async () => {
-    try { await api("/plans/" + plan.id, { method: "PUT", body: JSON.stringify({ name: plan.name, data: S }) }); $("#st").textContent = "Salvo"; }
-    catch { $("#st").textContent = "Erro ao salvar"; }
+  const target = plan;
+  timer = setTimeout(() => {
+    timer = null;
+    persist(target, structuredClone(S)).catch(() => {});
   }, 600);
+}
+async function flush() {
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+    await persist(plan, structuredClone(S));
+  } else await pendingSave;
 }
 async function listPlans(sel) {
   const L = await api("/plans");
@@ -62,8 +83,10 @@ async function listPlans(sel) {
   if (sel) $("#plans").value = sel;
 }
 async function open(id) {
+  if (timer) await flush();
   plan = await api("/plans/" + id);
-  S = plan.data; S.f = S.f || {}; S.t = S.t || {};
+  $("#st").textContent = "Salvo";
+  S = structuredClone(plan.data); S.f = S.f || {}; S.t = S.t || {};
   await listPlans(id); render();
 }
 

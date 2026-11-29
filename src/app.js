@@ -11,18 +11,9 @@ function createApp({ dbFile = ":memory:", password = "" } = {}) {
   const app = express();
   app.use(express.json({ limit: "5mb" }));
 
-  // Proteção opcional por senha única (APP_PASSWORD). Usuário: qualquer.
-  if (password) {
-    app.use((req, res, next) => {
-      const [, b64] = (req.headers.authorization || "").split(" ");
-      const given = Buffer.from(b64 || "", "base64").toString().split(":").slice(1).join(":");
-      if (given === password) return next();
-      res.set("WWW-Authenticate", 'Basic realm="Planejamento"').status(401).send("Autenticação necessária");
-    });
-  }
-
-  app.use(express.static(path.join(__dirname, "..", "public")));
   app.get("/api/health", (_q, res) => res.json({ ok: true }));
+  require("./auth")(app, store.db, password);
+  app.use(express.static(path.join(__dirname, "..", "public")));
   app.get("/api/schema", (_q, res) => res.json(content));
   app.get("/api/plans", (_q, res) => res.json(store.list()));
   app.post("/api/plans", (req, res) => {
@@ -38,7 +29,9 @@ function createApp({ dbFile = ":memory:", password = "" } = {}) {
   };
   app.get("/api/plans/:id", load, (req, res) => res.json(req.plan));
   app.put("/api/plans/:id", load, (req, res) => {
-    const { name, data } = req.body || {};
+    const { name, data, previousData } = req.body || {};
+    if (previousData !== undefined && JSON.stringify(previousData) !== JSON.stringify(req.plan.data))
+      return res.status(409).json({ error: "Outra pessoa atualizou este plano. Reabra o plano antes de continuar." });
     if (data !== undefined && (typeof data !== "object" || data === null)) return res.status(400).json({ error: "data inválido" });
     res.json(store.update(req.plan.id, name && String(name).trim(), data));
   });

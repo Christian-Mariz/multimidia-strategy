@@ -12,6 +12,7 @@ module.exports = function openStore(file) {
   )`);
   const parse = (r) => (r ? { ...r, data: JSON.parse(r.data) } : null);
   return {
+    db,
     list: () => db.prepare("SELECT id,name,updated_at FROM plans ORDER BY updated_at DESC, id DESC").all(),
     get: (id) => parse(db.prepare("SELECT * FROM plans WHERE id=?").get(id)),
     create(name) {

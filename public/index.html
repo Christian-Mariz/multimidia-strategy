@@ -4,6 +4,9 @@
 <title>Planejamento Estratégico</title>
 <link rel="stylesheet" href="style.css"></head>
 <body>
+<div class="accountbar"><strong>MESSIAH <span>MULTIMÍDIA</span></strong><div><span id="identity"></span><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div></div>
+<dialog class="team" id="team"><div class="teamhead"><h2>Acessos da equipe</h2><button id="dismiss" aria-label="Fechar">×</button></div><ul id="members"></ul>
+<form id="newMember"><h3>Cadastrar pessoa</h3><label>Nome<input name="name" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Senha individual<input name="password" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="Pelo menos 10 caracteres" required></label><button class="b p">Criar acesso</button></form><p role="status" id="teamStatus"></p></dialog>
 <header>
   <div><h1>Planejamento Estratégico</h1><div class="pg"><i id="pb"></i></div><div class="sub" id="pt"></div></div>
   <div class="ex">
@@ -14,5 +17,5 @@
     <a class="b" data-f="xlsx">Excel</a><a class="b" data-f="pptx">PowerPoint</a><a class="b" data-f="pdf">PDF</a><a class="b" data-f="docx">Word</a></div>
 </header>
 <div class="app"><nav id="nav" aria-label="Seções"></nav><main id="main"></main></div>
-<script src="app.js"></script>
+<script src="app.js"></script><script src="team.js"></script>
 </body></html>

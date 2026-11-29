@@ -17,7 +17,7 @@ Sistema web para conduzir o planejamento estratégico de uma igreja, do diagnós
 **Sistema**
 - Vários planos (por exemplo, Matriz e cada congregação), com criar, renomear e excluir
 - Salvamento automático em SQLite
-- Senha opcional para proteger o acesso
+- Login individual e cadastro da equipe pelo administrador
 - API REST e testes automatizados
 
 ## Identidade visual
@@ -45,9 +45,11 @@ docker run -p 3000:3000 -v planejamento-data:/data -e APP_PASSWORD=troque-esta-s
 |---|---|---|
 | `PORT` | 3000 | Porta do servidor |
 | `DB_FILE` | `data/planejamento.db` | Caminho do banco SQLite |
-| `APP_PASSWORD` | vazio | Se definida, exige senha (usuário livre) |
+| `APP_PASSWORD` | vazio | Código de primeiro acesso usado apenas para criar o administrador |
 
-Sem `APP_PASSWORD`, qualquer pessoa com acesso à URL vê os dados. Defina a senha antes de publicar na internet.
+No primeiro acesso a `/`, crie a conta de administrador com nome, e-mail, senha individual e código de primeiro acesso. Se `APP_PASSWORD` estiver vazia, o servidor exibe um código temporário no terminal ao iniciar. Em instalações existentes, use a antiga senha compartilhada como código de primeiro acesso. Os planos continuam no mesmo banco.
+
+Depois de entrar, abra **Equipe → Cadastrar pessoa**. Cada membro usa seu próprio e-mail e senha para trabalhar nos planos compartilhados. Somente o administrador pode cadastrar e listar contas. As sessões duram 12 horas. Em hospedagem com HTTPS terminado por proxy, configure `COOKIE_SECURE=1`.
 
 ## API
 
@@ -80,6 +82,5 @@ Com o [GitHub CLI](https://cli.github.com) instalado e autenticado (`gh auth log
 
 ## Próximos passos sugeridos
 
-- Contas de usuário e permissões por área
 - Sugestão automática de ações a partir do diagnóstico, usando a API do Claude
 - Acompanhamento de status com painel de indicadores
