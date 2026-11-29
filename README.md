@@ -1,0 +1,85 @@
+# Planejamento Estratégico para Igrejas
+
+Sistema web para conduzir o planejamento estratégico de uma igreja, do diagnóstico ao plano de ações por área, com exportação para **Excel, PowerPoint, PDF e Word**.
+
+## O que o sistema faz
+
+**Parte 1: Planejamento**
+- Diagnóstico com 30 perguntas em 8 blocos e barra de progresso
+- Missão, visão e valores, com a explicação de cada item
+- Análise SWOT
+- Leitura do diagnóstico (contradições, dados que faltam, congregações, nova geração)
+- Objetivos e metas (eixo, meta, indicador, situação atual, responsável, prazo)
+- Cronograma por fases e orçamento
+
+**Parte 2: Plano de ações por área** (14 áreas: acolhimento, discipulado, jovens, crianças, mulheres, homens, louvor, multimídia, missões, ação social, finanças, governança, congregações e marco principal). Cada área tem necessidade e tabela de ações com responsável, prazo, custo e status.
+
+**Sistema**
+- Vários planos (por exemplo, Matriz e cada congregação), com criar, renomear e excluir
+- Salvamento automático em SQLite
+- Senha opcional para proteger o acesso
+- API REST e testes automatizados
+
+## Identidade visual
+
+Tema escuro com quatro cores: `#0B110D` (fundo), `#18241B` (superfícies), `#BCFF40` (destaque) e `#F5F5F5` (texto). As mesmas cores valem para os arquivos exportados (capa e cabeçalhos de tabela). Para trocar, edite as variáveis no topo de `public/style.css` e as constantes no topo de `src/exports.js`.
+
+## Como rodar
+
+```bash
+npm install
+npm start          # http://localhost:3000
+npm test
+```
+
+Com Docker:
+
+```bash
+docker build -t planejamento .
+docker run -p 3000:3000 -v planejamento-data:/data -e APP_PASSWORD=troque-esta-senha planejamento
+```
+
+## Configuração
+
+| Variável | Padrão | Função |
+|---|---|---|
+| `PORT` | 3000 | Porta do servidor |
+| `DB_FILE` | `data/planejamento.db` | Caminho do banco SQLite |
+| `APP_PASSWORD` | vazio | Se definida, exige senha (usuário livre) |
+
+Sem `APP_PASSWORD`, qualquer pessoa com acesso à URL vê os dados. Defina a senha antes de publicar na internet.
+
+## API
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/schema` | Perguntas, tabelas e áreas |
+| GET, POST | `/api/plans` | Lista e cria planos |
+| GET, PUT, DELETE | `/api/plans/:id` | Lê, salva e exclui um plano |
+| GET | `/api/plans/:id/export/:fmt` | Baixa `xlsx`, `pptx`, `pdf` ou `docx` |
+
+## Estrutura
+
+```
+src/content.js   perguntas, tabelas, áreas e montagem do modelo de exportação
+src/store.js     persistência SQLite
+src/exports.js   geradores de xlsx, pptx, pdf e docx
+src/app.js       rotas da API
+public/          interface web
+test/            testes
+```
+
+## Publicar no seu GitHub
+
+Com o [GitHub CLI](https://cli.github.com) instalado e autenticado (`gh auth login`):
+
+```bash
+./scripts/publish-github.sh                              # repositório privado
+./scripts/publish-github.sh meu-nome --public            # nome e visibilidade à escolha
+```
+
+## Próximos passos sugeridos
+
+- Contas de usuário e permissões por área
+- Sugestão automática de ações a partir do diagnóstico, usando a API do Claude
+- Acompanhamento de status com painel de indicadores
