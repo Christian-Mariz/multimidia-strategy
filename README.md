@@ -2,6 +2,16 @@
 
 Sistema web para conduzir o planejamento estratégico de uma igreja, do diagnóstico ao plano de ações por área, com exportação para **Excel, PowerPoint, PDF e Word**.
 
+## Publicar na Cloudflare
+
+[Publicar o portal da ADRB](https://deploy.workers.cloudflare.com/?url=https://github.com/Christian-Mariz/multimidia-strategy)
+
+Entre na conta Cloudflare, escolha um projeto próprio para a ADRB e confirme o banco D1. Defina o segredo `APP_PASSWORD` com um código privado escolhido por você. Se o assistente não pedir o código, adicione-o nas configurações de variáveis e segredos do Worker e publique a alteração. O portal exige esse código para criar o primeiro administrador. Guarde-o fora do repositório.
+
+O Worker cria as tabelas na primeira abertura. Acesse o endereço HTTPS publicado, cadastre o administrador e use **Equipe** para criar os demais acessos. O D1 começa vazio. As exportações são geradas no navegador e as bibliotecas são servidas pelo próprio portal.
+
+Para testar a versão Cloudflare localmente com Node 22.12 ou superior, execute `npm ci`, defina `APP_PASSWORD` em `.dev.vars` e rode `npx wrangler dev`. Para conferir o pacote, use `npx wrangler deploy --dry-run`.
+
 ## O que o sistema faz
 
 **Parte 1: Planejamento**
