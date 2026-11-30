@@ -8,7 +8,7 @@ Sistema web para conduzir o planejamento estratégico de uma igreja, do diagnós
 
 Entre na conta Cloudflare, escolha um projeto próprio para a ADRB e confirme o banco D1. Defina o segredo `APP_PASSWORD` com um código privado escolhido por você. Se o assistente não pedir o código, adicione-o nas configurações de variáveis e segredos do Worker e publique a alteração. O portal exige esse código para criar o primeiro administrador. Guarde-o fora do repositório.
 
-O Worker cria as tabelas na primeira abertura. Acesse o endereço HTTPS publicado, cadastre o administrador e use **Equipe** para criar os demais acessos. O D1 começa vazio. As exportações são geradas no navegador e as bibliotecas são servidas pelo próprio portal.
+O Worker cria as tabelas na primeira abertura. Acesse o endereço HTTPS publicado, cadastre o administrador e use **Equipe** para criar os demais acessos. O D1 começa vazio em novas instalações. Na Cloudflare, somente o administrador cria, renomeia e exclui planos. Em **Acessos do plano**, ele marca quem pode abrir, editar e exportar cada plano. Na atualização de um portal que já contém planos, os dados e contas são preservados, mas os planos ficam inicialmente restritos ao administrador até ele liberar cada acesso. Essa regra de permissões por plano é da versão Cloudflare. As exportações são geradas no navegador e as bibliotecas são servidas pelo próprio portal.
 
 Para testar a versão Cloudflare localmente com Node 22.12 ou superior, execute `npm ci`, defina `APP_PASSWORD` em `.dev.vars` e rode `npx wrangler dev`. Para conferir o pacote, use `npx wrangler deploy --dry-run`.
 

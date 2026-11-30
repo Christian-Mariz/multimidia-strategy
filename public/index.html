@@ -11,11 +11,17 @@
   <div><h1>Planejamento Estratégico</h1><div class="pg"><i id="pb"></i></div><div class="sub" id="pt"></div></div>
   <div class="ex">
     <select id="plans" aria-label="Plano"></select>
-    <button class="b" id="new">Novo</button><button class="b" id="ren">Renomear</button><button class="b" id="del">Excluir</button>
+    <button class="b" id="new">Novo</button><button class="b" id="ren">Renomear</button><button class="b" id="del">Excluir</button><button class="b" id="planAccess" hidden>Acessos do plano</button>
   </div>
   <div class="ex"><span class="sub" id="st">Salvo</span><span class="sub">Exportar:</span>
     <a class="b" data-f="xlsx">Excel</a><a class="b" data-f="pptx">PowerPoint</a><a class="b" data-f="pdf">PDF</a><a class="b" data-f="docx">Word</a></div>
 </header>
+<dialog class="team" id="planAccessDialog">
+  <div class="teamhead"><h2>Acessos do plano</h2><button id="closePlanAccess" aria-label="Fechar">×</button></div>
+  <p id="planAccessName"></p>
+  <p class="hint">Quem recebe acesso pode abrir, editar e exportar este plano. Só o administrador pode renomear, excluir ou alterar acessos.</p>
+  <ul id="planAccessMembers"></ul><p role="status" id="planAccessStatus"></p>
+</dialog>
 <div class="app"><nav id="nav" aria-label="Seções"></nav><main id="main"></main></div>
 <script src="app.js"></script><script src="team.js"></script>
 </body></html>

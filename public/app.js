@@ -2,6 +2,13 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let SC, plan, S = { f: {}, t: {} }, cur = "dx", timer;
 const OP = {};
+let restrictPlans = false, isAdmin = false;
+const access = apiAccess();
+async function apiAccess() {
+  const r = await fetch("/api/access");
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
 
 const api = async (url, opt = {}) => {
   const r = await fetch("/api" + url, { headers: { "Content-Type": "application/json" }, ...opt });
@@ -56,7 +63,7 @@ function persist(target, snapshot) {
     target.data = snapshot;
     if (target === plan && JSON.stringify(S) === JSON.stringify(snapshot)) $("#st").textContent = "Salvo";
   }).catch(error => {
-    $("#st").textContent = error.message === "409" ? "Conflito: copie suas alterações e reabra o plano." : "Erro ao salvar";
+    $("#st").textContent = error.message === "404" ? "Sem acesso: copie suas alterações e atualize a página." : error.message === "409" ? "Conflito: copie suas alterações e reabra o plano." : "Erro ao salvar";
     throw error;
   });
   return pendingSave;
@@ -84,10 +91,12 @@ async function listPlans(sel) {
 }
 async function open(id) {
   if (timer) await flush();
+  if (!id) return;
   plan = await api("/plans/" + id);
   $("#st").textContent = "Salvo";
   S = structuredClone(plan.data); S.f = S.f || {}; S.t = S.t || {};
-  await listPlans(id); render();
+  await listPlans(id);
+  updatePlanControls(); render();
 }
 
 document.addEventListener("click", async (e) => {
@@ -107,12 +116,35 @@ document.addEventListener("input", (e) => {
   save();
 });
 document.addEventListener("toggle", (e) => { if (e.target.dataset && e.target.dataset.o != null) OP[e.target.dataset.o] = e.target.open; }, true);
-$("#plans").addEventListener("change", (e) => open(e.target.value));
+$("#plans").addEventListener("change", (e) => open(e.target.value).catch(() => {
+  $("#st").textContent = "Não foi possível abrir o plano. Atualize a página.";
+}));
+function updatePlanControls() {
+  const manage = !restrictPlans || isAdmin;
+  $("#new").hidden = !manage;
+  $("#ren").hidden = $("#del").hidden = !manage || !plan;
+  $("#planAccess").hidden = !restrictPlans || !isAdmin || !plan;
+  $("#plans").disabled = !plan;
+  document.querySelectorAll("[data-f]").forEach(a => a.hidden = !plan);
+}
 
 async function init() {
+  const session = await access;
+  if (!session.user) return location.replace("/login");
+  restrictPlans = !!session.planPermissions;
+  isAdmin = !!session.user.admin;
   SC = SC || (await api("/schema"));
   let L = await api("/plans");
-  if (!L.length) L = [await api("/plans", { method: "POST", body: JSON.stringify({ name: "Meu plano" }) })];
-  open(L[0].id);
+  if (!L.length && !restrictPlans) L = [await api("/plans", { method: "POST", body: JSON.stringify({ name: "Meu plano" }) })];
+  if (L.length) return open(L[0].id);
+  plan = null;
+  $("#plans").replaceChildren(new Option("Nenhum plano", ""));
+  $("#st").textContent = "";
+  $("#pt").textContent = "";
+  $("#pb").style.width = "0%";
+  $("#nav").replaceChildren();
+  $("#main").innerHTML = isAdmin ? hd("Nenhum plano", "Clique em Novo para criar um plano.") :
+    hd("Nenhum plano disponível", "Peça ao administrador acesso ao plano em que você vai trabalhar.");
+  updatePlanControls();
 }
-init();
+init().catch(() => { $("#st").textContent = "Falha ao carregar o portal. Atualize a página."; });
