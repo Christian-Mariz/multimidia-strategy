@@ -12,11 +12,11 @@ async function members() {
     list.append(item);
   }
 }
-api("/access").then(({ user }) => {
+access.then(({ user }) => {
   if (!user) return location.replace("/login");
   document.querySelector("#identity").textContent = user.name;
   document.querySelector("#manage").hidden = !user.admin;
-});
+}).catch(() => {});
 document.querySelector("#manage").onclick = async () => {
   team.showModal();
   try { await members(); } catch { teamStatus.textContent = "Falha ao carregar a equipe."; }
@@ -43,4 +43,47 @@ document.querySelector("#logout").onclick = async () => {
     await api("/logout", { method: "POST" });
     location.replace("/login");
   } catch { alert("Falha ao sair. Tente novamente."); }
+};
+
+const planAccessDialog = document.querySelector("#planAccessDialog");
+const planAccessStatus = document.querySelector("#planAccessStatus");
+const planAccessMembers = document.querySelector("#planAccessMembers");
+document.querySelector("#closePlanAccess").onclick = () => planAccessDialog.close();
+document.querySelector("#planAccess").onclick = async () => {
+  if (!plan) return;
+  const id = plan.id;
+  document.querySelector("#planAccessName").textContent = plan.name;
+  planAccessMembers.replaceChildren();
+  planAccessStatus.textContent = "Carregando…";
+  planAccessDialog.showModal();
+  try {
+    const people = await api(`/plans/${id}/access`);
+    if (!planAccessDialog.open || plan?.id !== id) return;
+    planAccessStatus.textContent = people.length ? "" : "Cadastre as pessoas pelo botão Equipe primeiro.";
+    for (const person of people) {
+      const li = document.createElement("li");
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = Boolean(person.allowed);
+      label.append(input, " " + person.name + " · " + person.email);
+      li.append(label);
+      planAccessMembers.append(li);
+      input.onchange = async () => {
+        const allowed = input.checked;
+        input.disabled = true;
+        try {
+          await api(`/plans/${id}/access/${person.id}`, {method:"PUT",body:JSON.stringify({allowed})});
+          planAccessStatus.textContent = allowed ? "Acesso concedido." : "Acesso removido.";
+        } catch {
+          input.checked = !allowed;
+          planAccessStatus.textContent = "Não foi possível alterar o acesso.";
+        } finally {
+          input.disabled = false;
+        }
+      };
+    }
+  } catch {
+    planAccessStatus.textContent = "Falha ao carregar os acessos do plano.";
+  }
 };

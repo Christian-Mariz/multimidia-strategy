@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import worker from "../cloudflare/worker.mjs";
+const sqlite = await import("node:sqlite").catch(() => null);
+
+test("Cloudflare: permissões por plano, revogação e preservação de dados", { skip: !sqlite }, async () => {
+  const connection = new sqlite.DatabaseSync(":memory:");
+  try {
+    const DB = {
+      prepare(sql) {
+        const statement = () => connection.prepare(sql);
+        const bind = (...values) => ({
+          first: async () => statement().get(...values),
+          all: async () => ({results:statement().all(...values)}),
+          run: async () => statement().run(...values)
+        });
+        return { ...bind(), bind };
+      },
+      async batch(statements) {
+        connection.exec("BEGIN");
+        try {
+          const results = [];
+          for (const s of statements) results.push(await s.all());
+          connection.exec("COMMIT");
+          return results;
+        } catch (err) {
+          connection.exec("ROLLBACK");
+          throw err;
+        }
+      }
+    };
+    // Representa um D1 existente antes da atualização.
+    connection.exec(`CREATE TABLE plans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,data TEXT NOT NULL DEFAULT '{"f":{},"t":{}}',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+      INSERT INTO plans(name,data) VALUES('Matriz','{"f":{"registro":"preservado"},"t":{}}'),('Congregação','{"f":{},"t":{}}');`);
+    const env = {
+      DB,
+      APP_PASSWORD: "codigo-apenas-para-teste",
+      ASSETS: {async fetch(request) {
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/index.html") return new Response(await readFile(new URL("../public/index.html", import.meta.url)));
+        if (pathname === "/export.html") return new Response("Entrada da exportação");
+        return new Response(null,{status:404});
+      }}
+    };
+    async function request(path, status, {method = "GET", cookie, body} = {}) {
+      const response = await worker.fetch(new Request("https://adrb.example" + path, {
+        method, headers: cookie ? {Cookie:cookie} : undefined,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      }), env);
+      assert.equal(response.status,status,method + " " + path);
+      return response;
+    }
+    const cookieOf = r => r.headers.get("Set-Cookie").split(";")[0];
+    const admin = cookieOf(await request("/api/setup",200,{method:"POST",body:{
+      name:"Admin",email:"admin@example.com",password:"admin-teste-senha",code:env.APP_PASSWORD
+    }}));
+    const pastor = { name:"Pastor",email:"pastor@example.com",password:"pastor-teste-senha" };
+    const member = await (await request("/api/users",201,{method:"POST",cookie:admin,body:pastor})).json();
+    const editor = cookieOf(await request("/api/login",200,{method:"POST",body:pastor}));
+    const get = (path, status, cookie) => request(path,status,{cookie});
+    const put = (path, status, cookie, body) => request(path,status,{method:"PUT",cookie,body});
+    const planPath = "/api/plans/1", accessPath = planPath + "/access/" + member.id;
+    assert.match(await (await get("/",200,admin)).text(), /Acessos do plano/);
+    assert.equal((await (await get("/api/access",200,editor)).json()).planPermissions,true);
+    assert.equal((await (await get("/api/plans",200,admin)).json()).length,2);
+    const original = (await (await get(planPath,200,admin)).json()).data;
+    assert.equal(original.f.registro,"preservado");
+    assert.deepEqual(await (await get("/api/plans",200,editor)).json(),[]);
+    await get(planPath,404,editor);
+    await get(planPath + "/export/pdf",404,editor);
+    await put(planPath,404,editor,{data:{f:{registro:"não deve salvar"},t:{}}});
+    await put(accessPath,403,editor,{allowed:true});
+    await request("/api/plans",403,{method:"POST",cookie:editor,body:{name:"não permitido"}});
+    assert.equal((await (await get(planPath + "/access",200,admin)).json())[0].allowed,0);
+    await put(accessPath,400,admin,{allowed:"true"});
+    await put(accessPath,204,admin,{allowed:true});
+    await put(accessPath,204,admin,{allowed:true});
+    assert.deepEqual((await (await get("/api/plans",200,editor)).json()).map(p=>p.name),["Matriz"]);
+    await get("/api/plans/2",404,editor);
+    await get(planPath,200,editor);
+    for (const format of ["pdf","xlsx","docx","pptx"]) await get(planPath + "/export/" + format,200,editor);
+    const changed = {f:{registro:"atualizado"},t:{}};
+    await put(planPath,200,editor,{data:changed,previousData:original});
+    await put(planPath,409,editor,{data:original,previousData:original});
+    await put(planPath,403,editor,{name:"não permitido"});
+    await request(planPath,403,{method:"DELETE",cookie:editor});
+    await put(accessPath,204,admin,{allowed:false});
+    await get(planPath,404,editor);
+    await get(planPath + "/export/pdf",404,editor);
+    await put(planPath,404,editor,{data:original});
+    assert.deepEqual((await (await get(planPath,200,admin)).json()).data,changed);
+    // O admin retoma o controle sem alterar os planos preexistentes.
+    const newPlan = await (await request("/api/plans",201,{method:"POST",cookie:admin,body:{name:"Temporário"}})).json();
+    const tempPath = "/api/plans/" + newPlan.id;
+    await put(tempPath + "/access/" + member.id,204,admin,{allowed:true});
+    await request(tempPath,204,{method:"DELETE",cookie:admin});
+    assert.equal(connection.prepare("SELECT COUNT(*) AS n FROM plan_access").get().n,0);
+  } finally { connection.close(); }
+});
