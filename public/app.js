@@ -52,7 +52,8 @@ function prog() {
   $("#pt").textContent = `${n} de ${SC.QA.length} perguntas respondidas`;
 }
 function render() {
-  $("#nav").innerHTML = '<button data-n="canvas">Canvas estratégico</button><small>Parte 1</small>' + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}">${l}</button>`).join("");
+  $("#nav").innerHTML = '<small>Parte 1</small>' + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}">${l}</button>`).join("") +
+    '<button data-n="canvas" aria-haspopup="dialog">Visualizar plano</button>';
   $("#main").innerHTML = V[cur]();
   document.querySelectorAll("[data-f]").forEach((a) => (a.href = `/api/plans/${plan.id}/export/${a.dataset.f}`));
   prog();
