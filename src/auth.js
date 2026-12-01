@@ -72,7 +72,7 @@ module.exports = function mountAuth(app, db, setupKey) {
         const hash = await derive(password, salt, 64);
         const insert = db.transaction(() => {
           if (first && initialized()) return null;
-          return db.prepare("INSERT INTO users(name,email,salt,hash,admin) VALUES(?,?,?,?,?)").run(name,email,salt,hash,Number(first)).lastInsertRowid;
+          return db.prepare("INSERT INTO users(id,name,email,salt,hash,admin) VALUES(?,?,?,?,?,?)").run(first ? 1 : randomBytes(6).readUIntBE(0,6)+2,name,email,salt,hash,Number(first)).lastInsertRowid;
         });
         const id = insert.immediate();
         if (!id) return res.sendStatus(409);
@@ -96,5 +96,14 @@ module.exports = function mountAuth(app, db, setupKey) {
   });
   app.use("/api/users", (req, res, next) => req.user.admin ? next() : res.sendStatus(403));
   app.get("/api/users", (_req, res) => res.json(db.prepare("SELECT id,name,email,admin FROM users ORDER BY name").all()));
+  app.delete("/api/users/:id", (req, res) => {
+    const id = Number(req.params.id);
+    if (id === req.user.id) return res.sendStatus(403);
+    const removed = db.transaction(() => {
+      db.prepare("DELETE FROM sessions WHERE user_id=?").run(id);
+      return db.prepare("DELETE FROM users WHERE id=?").run(id).changes;
+    })();
+    res.sendStatus(removed ? 204 : 404);
+  });
   app.post("/api/users", createUser(false));
 };

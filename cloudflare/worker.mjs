@@ -56,10 +56,10 @@ async function account(db, env, path, body) {
   if (!name || name.length>100 || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length<10)
     return error("Informe nome, e-mail válido e senha de pelo menos 10 caracteres.",400);
   const salt = random(16);
-  const sql = "INSERT INTO users(name,email,admin,salt,hash) SELECT ?,?,?,?,? " +
+  const sql = "INSERT INTO users(id,name,email,admin,salt,hash) SELECT ?,?,?,?,?,? " +
     (first ? "WHERE NOT EXISTS(SELECT 1 FROM users) " : "WHERE 1 ") +
     "ON CONFLICT(email) DO NOTHING RETURNING id";
-  const user = await db.prepare(sql).bind(name,email,Number(first),salt,await hashPassword(password,salt)).first();
+  const user = await db.prepare(sql).bind(first ? 1 : parseInt(random(6),16)+2,name,email,Number(first),salt,await hashPassword(password,salt)).first();
   if (!user) return error("Conta já cadastrada ou primeiro acesso concluído.",409);
   return first ? session(db,user.id) : json(user,201);
 }
@@ -102,6 +102,17 @@ async function dispatch(request, env) {
     if (!user.admin) return error("Acesso restrito.",403);
     if (method === "POST") return account(db,env,path,body);
     if (method === "GET") return json((await db.prepare("SELECT id,name,email,admin FROM users ORDER BY name").all()).results);
+  }
+  const memberRoute = path.match(/^\/api\/users\/(\d+)$/);
+  if (memberRoute && method === "DELETE") {
+    if (!user.admin || Number(memberRoute[1]) === user.id) return error("Acesso restrito.",403);
+    const id = memberRoute[1];
+    const [, , deleted] = await db.batch([
+      db.prepare("DELETE FROM sessions WHERE user_id=?").bind(id),
+      db.prepare("DELETE FROM plan_access WHERE user_id=?").bind(id),
+      db.prepare("DELETE FROM users WHERE id=? RETURNING id").bind(id)
+    ]);
+    return deleted.results.length ? new Response(null,{status:204}) : error("Usuário não encontrado.",404);
   }
   if (path === "/api/schema" && method === "GET") return json(schema);
   const accessRoute = path.match(/^\/api\/plans\/(\d+)\/access(?:\/(\d+))?$/);

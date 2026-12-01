@@ -96,5 +96,14 @@ test("Cloudflare: permissões por plano, revogação e preservação de dados", 
     await put(tempPath + "/access/" + member.id,204,admin,{allowed:true});
     await request(tempPath,204,{method:"DELETE",cookie:admin});
     assert.equal(connection.prepare("SELECT COUNT(*) AS n FROM plan_access").get().n,0);
+    await put(accessPath,204,admin,{allowed:true});
+    const remove = (id,status,cookie) => request("/api/users/"+id,status,{method:"DELETE",cookie});
+    await remove(member.id,403,editor);
+    await remove(1,403,admin);
+    await remove(member.id,204,admin);
+    await get(planPath,401,editor);
+    await request("/api/login",401,{method:"POST",body:pastor});
+    assert.equal(connection.prepare("SELECT COUNT(*) AS n FROM plan_access").get().n,0);
+    assert.deepEqual((await (await get(planPath,200,admin)).json()).data,changed);
   } finally { connection.close(); }
 });

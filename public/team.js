@@ -2,6 +2,7 @@ const team = document.querySelector("#team");
 const teamStatus = document.querySelector("#teamStatus");
 async function members() {
   const users = await api("/users");
+  const current = (await access).user;
   const list = document.querySelector("#members");
   list.replaceChildren();
   for (const user of users) {
@@ -9,6 +10,25 @@ async function members() {
     const detail = document.createElement("small");
     detail.textContent = user.email + (user.admin ? " · Administrador" : "");
     item.append(user.name, detail);
+    if (user.id !== current.id) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Excluir usuário";
+      remove.setAttribute("aria-label", "Excluir usuário " + user.name);
+      remove.onclick = async () => {
+        if (!confirm(`Excluir a conta de ${user.name} (${user.email})? A pessoa perderá o acesso. Os planos serão preservados.`)) return;
+        remove.disabled = true;
+        try {
+          await api("/users/" + user.id, {method:"DELETE"});
+          item.remove();
+          teamStatus.textContent = "Usuário excluído.";
+        } catch {
+          remove.disabled = false;
+          teamStatus.textContent = "Falha ao excluir. Reabra a equipe para conferir a lista.";
+        }
+      };
+      item.append(remove);
+    }
     list.append(item);
   }
 }
