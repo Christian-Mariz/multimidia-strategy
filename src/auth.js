@@ -86,7 +86,7 @@ module.exports = function mountAuth(app, db, setupKey) {
   }
   app.post("/api/setup", limit, createUser(true));
   app.use((req, res, next) => {
-    if (req.user || ["/login.html","/access.css","/access.js"].includes(req.path)) return next();
+    if (req.user || ["/login.html","/access.css","/access.js","/messiah.png"].includes(req.path)) return next();
     if (req.path.startsWith("/api/")) return res.status(401).json({ error: "Entre para continuar." });
     res.redirect("/login");
   });

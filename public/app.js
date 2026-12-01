@@ -51,7 +51,7 @@ function prog() {
   $("#pt").textContent = `${n} de ${SC.QA.length} perguntas respondidas`;
 }
 function render() {
-  $("#nav").innerHTML = "<small>Parte 1</small>" + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" class="${k === cur ? "on" : ""}">${l}</button>`).join("");
+  $("#nav").innerHTML = "<small>Parte 1</small>" + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}">${l}</button>`).join("");
   $("#main").innerHTML = V[cur]();
   document.querySelectorAll("[data-f]").forEach((a) => (a.href = `/api/plans/${plan.id}/export/${a.dataset.f}`));
   prog();
@@ -102,7 +102,7 @@ async function open(id) {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if (d.n) { cur = d.n; render(); scrollTo(0, 0); }
+  if (d.n) { cur = d.n; render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0); }
   else if (d.add) { R(d.add).push(blank(d.add)); save(); render(); }
   else if (d.del) { const [i, j] = d.del.split("|"); R(i).splice(+j, 1); if (!R(i).length) R(i).push(blank(i)); save(); render(); }
   else if (b.id === "new") { const n = prompt("Nome do novo plano:", "Novo plano"); if (n) open((await api("/plans", { method: "POST", body: JSON.stringify({ name: n }) })).id); }
@@ -125,6 +125,8 @@ function updatePlanControls() {
   $("#ren").hidden = $("#del").hidden = !manage || !plan;
   $("#planAccess").hidden = !restrictPlans || !isAdmin || !plan;
   $("#plans").disabled = !plan;
+  $("#planMenu").hidden = !manage;
+  $("#exportMenu").hidden = !plan;
   document.querySelectorAll("[data-f]").forEach(a => a.hidden = !plan);
 }
 
@@ -148,3 +150,27 @@ async function init() {
   updatePlanControls();
 }
 init().catch(() => { $("#st").textContent = "Falha ao carregar o portal. Atualize a página."; });
+
+
+function setMenu(expanded) {
+  $("#menuToggle").setAttribute("aria-expanded", String(expanded));
+  document.body.classList.toggle("menu-open", expanded);
+}
+$("#menuToggle").addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  if (document.body.classList.contains("menu-open")) {
+    setMenu(false);
+    $("#menuToggle").focus();
+  }
+  const activeMenu = document.querySelector(".tools details[open]");
+  if (activeMenu) {
+    activeMenu.open = false;
+    activeMenu.querySelector("summary").focus();
+  }
+});
+document.addEventListener("click", event => {
+  for (const menu of document.querySelectorAll(".tools details[open]")) {
+    if (!menu.contains(event.target) || event.target.closest(".pop")) menu.open = false;
+  }
+});

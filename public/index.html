@@ -2,26 +2,29 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planejamento Estratégico</title>
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"></head>
 <body>
-<div class="accountbar"><strong>MESSIAH <span>MULTIMÍDIA</span></strong><div><span id="identity"></span><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div></div>
-<dialog class="team" id="team"><div class="teamhead"><h2>Acessos da equipe</h2><button id="dismiss" aria-label="Fechar">×</button></div><ul id="members"></ul>
+<aside class="rail">
+  <div class="railhead"><div class="wordmark"><img src="/messiah.png" alt="Messiah"><span>Multimídia</span></div><button id="menuToggle" aria-controls="sections" aria-expanded="false">Menu ☰</button></div>
+  <div id="sections"><nav id="nav" aria-label="Seções do planejamento"></nav>
+  <div class="account"><strong id="identity"></strong><div><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div></div></div>
+</aside>
+<div class="desk"><dialog class="team" id="team"><div class="teamhead"><h2>Acessos da equipe</h2><button id="dismiss" aria-label="Fechar">×</button></div><ul id="members"></ul>
 <form id="newMember"><h3>Cadastrar pessoa</h3><label>Nome<input name="name" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Senha individual<input name="password" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="Pelo menos 10 caracteres" required></label><button class="b p">Criar acesso</button></form><p role="status" id="teamStatus"></p></dialog>
-<header>
-  <div><h1>Planejamento Estratégico</h1><div class="pg"><i id="pb"></i></div><div class="sub" id="pt"></div></div>
-  <div class="ex">
-    <select id="plans" aria-label="Plano"></select>
-    <button class="b" id="new">Novo</button><button class="b" id="ren">Renomear</button><button class="b" id="del">Excluir</button><button class="b" id="planAccess" hidden>Acessos do plano</button>
-  </div>
-  <div class="ex"><span class="sub" id="st">Salvo</span><span class="sub">Exportar:</span>
-    <a class="b" data-f="xlsx">Excel</a><a class="b" data-f="pptx">PowerPoint</a><a class="b" data-f="pdf">PDF</a><a class="b" data-f="docx">Word</a></div>
-</header>
+<header class="hero"><div class="heroText"><span class="eyebrow">ADRB / Portal da equipe</span><h1>Planejamento<br>Estratégico</h1>
+  <div class="progress"><div class="pg"><i id="pb"></i></div><span id="pt"></span></div></div>
+  <div class="signal" aria-hidden="true"></div></header>
+<div class="tools"><div class="plan-tools"><label for="plans">Plano atual</label><select id="plans"></select>
+  <details id="planMenu"><summary>Gerenciar</summary><div class="pop">
+    <button id="new">Novo</button><button id="ren">Renomear</button><button id="del">Excluir</button><button id="planAccess" hidden>Acessos do plano</button></div></details></div>
+  <div class="file-tools"><span id="st" role="status"></span><details id="exportMenu"><summary>Exportar ↓</summary><div class="pop"><a data-f="xlsx">Excel</a><a data-f="pptx">PowerPoint</a><a data-f="pdf">PDF</a><a data-f="docx">Word</a></div></details></div>
+</div>
 <dialog class="team" id="planAccessDialog">
   <div class="teamhead"><h2>Acessos do plano</h2><button id="closePlanAccess" aria-label="Fechar">×</button></div>
   <p id="planAccessName"></p>
   <p class="hint">Quem recebe acesso pode abrir, editar e exportar este plano. Só o administrador pode renomear, excluir ou alterar acessos.</p>
   <ul id="planAccessMembers"></ul><p role="status" id="planAccessStatus"></p>
 </dialog>
-<div class="app"><nav id="nav" aria-label="Seções"></nav><main id="main"></main></div>
+<main id="main" tabindex="-1"></main></div>
 <script src="app.js"></script><script src="team.js"></script>
 </body></html>

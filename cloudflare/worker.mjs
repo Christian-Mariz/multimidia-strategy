@@ -72,7 +72,7 @@ function asset(env, request, pathname) {
 async function dispatch(request, env) {
   const { pathname:path, origin } = new URL(request.url);
   const { method } = request;
-  if (method === "GET" && ["/login","/login.html","/access.css","/access.js"].includes(path))
+  if (method === "GET" && ["/login","/login.html","/access.css","/access.js","/messiah.png"].includes(path))
     return asset(env,request,path === "/login" ? "/login.html" : path);
   if (path === "/api/health") return json({ok:true});
   if (request.headers.has("Origin") && request.headers.get("Origin") !== origin && method !== "GET") return error("Origem inválida.",403);
