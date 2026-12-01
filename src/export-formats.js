@@ -32,11 +32,33 @@ module.exports = function formats({ XLSX, PptxGenJS, PDFDocument, D }) {
 
   function pdf(model, title, browser) {
     return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ margin: 50, size: "A4" });
+      const doc = new PDFDocument({ margin: 50, size: "A4", layout: "landscape", autoFirstPage:false });
       const chunks = [];
       doc.on("data", (c) => chunks.push(c));
       doc.on("end", () => resolve(browser ? new Blob(chunks) : Buffer.concat(chunks)));
       doc.on("error", reject);
+      const goals = model.find(section => section.t === "Objetivos e metas");
+      const rows = goals?.r || [];
+      if (rows.length) {
+        const cols = Math.max(1, Math.ceil(Math.sqrt(rows.length * 1.4)));
+        doc.addPage({size:[64 + cols*262, 126 + Math.ceil(rows.length/cols)*232],layout:"portrait",margin:24});
+        doc.rect(0, 0, doc.page.width, 74).fill("#173c2b");
+        doc.fillColor("#c3f584").font("Helvetica").fontSize(11).text(title, 32, 12, {width:770,height:18,ellipsis:true});
+        doc.fillColor("white").font("Helvetica-Bold").fontSize(24).text("Canvas estratégico", 32, 34);
+        rows.forEach((row, i) => {
+          const x = 32 + (i%cols)*262, y = 94 + Math.floor(i/cols)*232;
+          doc.roundedRect(x,y,250,216,8).fillAndStroke("#f4f7ef","#bfccbc");
+          doc.roundedRect(x,y,250,38,8).fill("#225038");
+          doc.fillColor("white").font("Helvetica-Bold").fontSize(13).text(row[0] || "Pilar sem nome",x+12,y+5,{width:226,height:31,ellipsis:true});
+          [[1,"Meta"],[6,"Orientações"],[4,"Grupo ou agente responsável"]].forEach(([index,label],j)=>{
+            const top = y+47+j*55;
+            doc.fillColor("#536951").font("Helvetica-Bold").fontSize(9).text(label,x+12,top);
+            doc.fillColor("#193526").font("Helvetica").fontSize(11).text(row[index] || "A definir",x+12,top+13,{width:226,height:39,ellipsis:true});
+          });
+        });
+      }
+      doc.addPage();
+      doc.fillColor("#193526");
       doc.font("Helvetica-Bold").fontSize(20).text(title).moveDown();
       model.forEach((s) => {
         doc.font("Helvetica-Bold").fontSize(15).fillColor(`#${GREEN}`).text(s.t).moveDown(0.3);

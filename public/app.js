@@ -22,6 +22,7 @@ const ta = (k, v, r) => `<textarea rows="${r || 3}" data-k="${k}">${esc(v)}</tex
 
 function tbl(id, add) {
   const c = SC.TB[id].c;
+  if (id === "ob") R(id).forEach(row => { while (row.length < c.length) row.push(""); });
   const rows = R(id).map((r, i) => `<tr>${c.map((x, j) => `<td>${x === "Status"
     ? `<select data-k="t|${id}|${i}|${j}">${SC.ST.map((o) => `<option${r[j] === o ? " selected" : ""}>${o}</option>`).join("")}</select>`
     : ta(`t|${id}|${i}|${j}`, r[j], 2)}</td>`).join("")}${add ? `<td><button class="x" data-del="${id}|${i}" aria-label="Remover linha">×</button></td>` : ""}</tr>`).join("");
@@ -51,7 +52,7 @@ function prog() {
   $("#pt").textContent = `${n} de ${SC.QA.length} perguntas respondidas`;
 }
 function render() {
-  $("#nav").innerHTML = "<small>Parte 1</small>" + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}">${l}</button>`).join("");
+  $("#nav").innerHTML = '<button data-n="canvas">Canvas estratégico</button><small>Parte 1</small>' + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}">${l}</button>`).join("");
   $("#main").innerHTML = V[cur]();
   document.querySelectorAll("[data-f]").forEach((a) => (a.href = `/api/plans/${plan.id}/export/${a.dataset.f}`));
   prog();
@@ -102,6 +103,7 @@ async function open(id) {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
+  if (d.n === "canvas") { setMenu(false); openCanvas(); return; }
   if (d.n) { cur = d.n; render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0); }
   else if (d.add) { R(d.add).push(blank(d.add)); save(); render(); }
   else if (d.del) { const [i, j] = d.del.split("|"); R(i).splice(+j, 1); if (!R(i).length) R(i).push(blank(i)); save(); render(); }

@@ -26,5 +26,7 @@
   <ul id="planAccessMembers"></ul><p role="status" id="planAccessStatus"></p>
 </dialog>
 <main id="main" tabindex="-1"></main></div>
-<script src="app.js"></script><script src="team.js"></script>
+<dialog id="canvas"><div class="canvasHead"><div><small id="canvasPlan"></small><h2>Canvas estratégico</h2></div><div class="zoom"><button id="minus" aria-label="Diminuir zoom">−</button><output id="scale"></output><button id="plus" aria-label="Aumentar zoom">+</button><button id="fit">Ajustar à tela</button><button id="canvasPDF">PDF</button><button id="closeCanvas" aria-label="Fechar quadro">×</button></div></div><div id="viewport"><div id="extent"><div id="cards"></div></div></div></dialog>
+<dialog id="cardEdit" class="team"><form id="cardForm"><h2>Editar cartão</h2><div id="cardFields"></div><button type="submit">Salvar</button> <button type="button" id="cancelCard">Cancelar</button></form></dialog>
+<script src="canvas.js"></script><script src="app.js"></script><script src="team.js"></script>
 </body></html>

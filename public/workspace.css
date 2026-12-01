@@ -33,3 +33,10 @@ main label{margin:16px 0 7px}textarea{background:#f8faf6;border-radius:9px;borde
   .g2{grid-template-columns:1fr}.account{margin-top:8px}
 }
 @media(max-width:500px){.plan-tools,.file-tools{width:100%}.file-tools{justify-content:space-between}.plan-tools{gap:7px}.plan-tools label{width:100%}.tools select{flex:1;max-width:100%;min-width:0}.hero h1{font-size:38px}.pg{width:65px}.hero{padding:23px 18px}.plan-tools .pop{right:0}}
+#canvas{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#f0f4ea;color:#163325}
+#canvas[open]{display:flex;flex-direction:column}.canvasHead,.zoom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.canvasHead{background:#173c2b;color:white;padding:14px 22px;justify-content:space-between}.canvasHead small{color:#c6e3ac}.zoom button{background:white;color:#183823;border:0}.zoom output{min-width:4ch;text-align:center}
+#viewport{overflow:auto;flex:1;min-height:0;padding:10px;background-image:radial-gradient(#bacab7 1px,transparent 1px);background-size:16px 16px}
+#extent{position:relative;margin:auto;overflow:hidden}#cards{position:absolute;left:0;top:0;width:max-content;display:grid;gap:14px;transform-origin:top left;padding:2px}
+.canvasCard{border:1px solid #b7c8ba;background:white;color:#183826;text-align:left;padding:0 14px 14px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch}
+.canvasCard strong{background:#225038;color:#fff;padding:12px 14px;margin:0 -14px 4px;font-size:17px}.canvasCard span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#526851;margin:9px 0 2px}.canvasCard b{font-size:14px;font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#cardEdit{max-height:90dvh;overflow:auto}#cardFields textarea{display:block}.canvasCard:focus-visible{outline-offset:-3px}
