@@ -30,13 +30,14 @@ async function rateLimit(db, request) {
   ]);
   return result.results[0].count > 30;
 }
-async function session(db, id) {
+async function session(db, id, salt) {
   const token = random(32);
   const ttl = 43200;
-  await db.batch([
+  const [, created] = await db.batch([
     db.prepare("DELETE FROM sessions WHERE expires<=?").bind(Date.now()),
-    db.prepare("INSERT INTO sessions VALUES(?,?,?)").bind(await digest(token), id, Date.now()+ttl*1000)
+    db.prepare("INSERT INTO sessions SELECT ?,id,? FROM users WHERE id=? AND salt=? RETURNING user_id").bind(await digest(token), Date.now()+ttl*1000, id, salt)
   ]);
+  if (!created.results.length) return error("Credencial alterada. Entre novamente.",401);
   return json({ok:true},200,{"Set-Cookie":`mm_session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ttl}`});
 }
 async function account(db, env, path, body) {
@@ -48,7 +49,18 @@ async function account(db, env, path, body) {
     const user = await db.prepare("SELECT * FROM users WHERE email=?").bind(email).first();
     const hash = await hashPassword(password, user?.salt || "unknown");
     if (!user || hash !== user.hash) return error("E-mail ou senha incorretos.",401);
-    return session(db,user.id);
+    let salt = user.salt;
+    if (salt.startsWith("temp:")) {
+      if (Number(salt.split(":")[1]) < Date.now()) return error("Senha temporária expirada. Solicite outra.",401);
+      if (!body.newPassword) return json({changeRequired:true});
+      if (typeof body.newPassword !== "string" || body.newPassword.length < 10 || body.newPassword.length > 256 || body.newPassword === password)
+        return error("Escolha uma nova senha diferente, com 10 a 256 caracteres.",400);
+      salt = random(16);
+      const updated = await db.prepare("UPDATE users SET salt=?,hash=? WHERE id=? AND salt=? RETURNING id")
+        .bind(salt,await hashPassword(body.newPassword,salt),user.id,user.salt).first();
+      if (!updated) return error("Credencial alterada. Entre novamente.",401);
+    }
+    return session(db,user.id,salt);
   }
   if (first && (!env.APP_PASSWORD || !body.code || await digest(String(body.code)) !== await digest(env.APP_PASSWORD)))
     return error("Verifique o código de primeiro acesso configurado na Cloudflare.",403);
@@ -61,7 +73,7 @@ async function account(db, env, path, body) {
     "ON CONFLICT(email) DO NOTHING RETURNING id";
   const user = await db.prepare(sql).bind(first ? 1 : parseInt(random(6),16)+2,name,email,Number(first),salt,await hashPassword(password,salt)).first();
   if (!user) return error("Conta já cadastrada ou primeiro acesso concluído.",409);
-  return first ? session(db,user.id) : json(user,201);
+  return first ? session(db,user.id,salt) : json(user,201);
 }
 const decodePlan = p => ({...p, data:JSON.parse(p.data)});
 function asset(env, request, pathname) {
@@ -102,6 +114,17 @@ async function dispatch(request, env) {
     if (!user.admin) return error("Acesso restrito.",403);
     if (method === "POST") return account(db,env,path,body);
     if (method === "GET") return json((await db.prepare("SELECT id,name,email,admin FROM users ORDER BY name").all()).results);
+  }
+  const reset = path.match(/^\/api\/users\/(\d+)\/reset-password$/);
+  if (reset && method === "POST") {
+    if (!user.admin || Number(reset[1]) === user.id) return error("Acesso restrito.",403);
+    const temporary = random(12);
+    const salt = `temp:${Date.now()+86400000}:${random(16)}`;
+    const [updated] = await db.batch([
+      db.prepare("UPDATE users SET salt=?,hash=? WHERE id=? RETURNING id").bind(salt,await hashPassword(temporary,salt),reset[1]),
+      db.prepare("DELETE FROM sessions WHERE user_id=?").bind(reset[1])
+    ]);
+    return updated.results.length ? json({temporary}) : error("Usuário não encontrado.",404);
   }
   const memberRoute = path.match(/^\/api\/users\/(\d+)$/);
   if (memberRoute && method === "DELETE") {

@@ -54,6 +54,18 @@ module.exports = function mountAuth(app, db, setupKey) {
       const user = db.prepare("SELECT * FROM users WHERE email=?").get(String(email || "").trim().toLowerCase());
       const hash = await derive(String(password || "").slice(0,256), user?.salt || "invalid-account", 64);
       if (!user || !timingSafeEqual(hash, user.hash)) return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      if (user.salt.startsWith("temp:")) {
+        if (Number(user.salt.split(":")[1]) < Date.now()) return res.status(401).json({error:"Senha temporária expirada. Solicite outra."});
+        const nextPassword = req.body.newPassword;
+        if (!nextPassword) return res.json({changeRequired:true});
+        if (typeof nextPassword !== "string" || nextPassword.length < 10 || nextPassword.length > 256 || nextPassword === password)
+          return res.status(400).json({error:"Escolha uma nova senha diferente, com 10 a 256 caracteres."});
+        const salt = randomBytes(16).toString("hex");
+        const updated = db.prepare("UPDATE users SET salt=?,hash=? WHERE id=? AND salt=?").run(salt,await derive(nextPassword,salt,64),user.id,user.salt);
+        if (!updated.changes) return res.status(401).json({error:"Credencial alterada. Entre novamente."});
+      } else if (!db.prepare("SELECT 1 FROM users WHERE id=? AND salt=?").get(user.id,user.salt)) {
+        return res.status(401).json({error:"Credencial alterada. Entre novamente."});
+      }
       session(req, res, user.id);
     } catch (error) { next(error); }
   });
@@ -96,6 +108,22 @@ module.exports = function mountAuth(app, db, setupKey) {
   });
   app.use("/api/users", (req, res, next) => req.user.admin ? next() : res.sendStatus(403));
   app.get("/api/users", (_req, res) => res.json(db.prepare("SELECT id,name,email,admin FROM users ORDER BY name").all()));
+  app.post("/api/users/:id/reset-password", async (req,res,next) => {
+    try {
+      const id = Number(req.params.id);
+      if (id === req.user.id) return res.sendStatus(403);
+      const temporary = randomBytes(12).toString("hex");
+      const salt = `temp:${Date.now()+86400000}:${randomBytes(16).toString("hex")}`;
+      const hash = await derive(temporary,salt,64);
+      const updated = db.transaction(() => {
+        const result = db.prepare("UPDATE users SET salt=?,hash=? WHERE id=?").run(salt,hash,id);
+        db.prepare("DELETE FROM sessions WHERE user_id=?").run(id);
+        return result.changes;
+      })();
+      if (!updated) return res.sendStatus(404);
+      res.json({temporary});
+    } catch (err) { next(err); }
+  });
   app.delete("/api/users/:id", (req, res) => {
     const id = Number(req.params.id);
     if (id === req.user.id) return res.sendStatus(403);

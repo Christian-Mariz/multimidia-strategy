@@ -11,6 +11,30 @@ async function members() {
     detail.textContent = user.email + (user.admin ? " · Administrador" : "");
     item.append(user.name, detail);
     if (user.id !== current.id) {
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Redefinir senha";
+      reset.onclick = async () => {
+        if (!confirm(`Gerar uma senha temporária para ${user.name} (${user.email}) e encerrar as sessões atuais?`)) return;
+        reset.disabled = true;
+        try {
+          const {temporary} = await api("/users/" + user.id + "/reset-password", {method:"POST",body:"{}"});
+          const field = document.createElement("input");
+          field.readOnly = true;
+          field.value = temporary;
+          field.setAttribute("aria-label","Senha temporária");
+          const copy = document.createElement("button");
+          copy.type = "button";
+          copy.textContent = "Copiar senha";
+          copy.onclick = async () => {
+            try { await navigator.clipboard.writeText(field.value); copy.textContent = "Copiada"; }
+            catch { field.select(); copy.textContent = "Copie o texto selecionado"; }
+          };
+          teamStatus.replaceChildren("Senha temporária de " + user.name + " · válida por 24 horas",field,copy);
+        } catch { teamStatus.textContent = "Falha ao redefinir a senha."; }
+        finally { reset.disabled = false; }
+      };
+      item.append(reset);
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = "Excluir usuário";

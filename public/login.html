@@ -10,6 +10,7 @@
 <label id="nameField" hidden>Nome completo<input name="name" autocomplete="name" maxlength="100"></label>
 <label>E-mail<input name="email" type="email" autocomplete="username" placeholder="voce@exemplo.com" required></label>
 <label for="password">Senha</label><div class="secret"><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="256"><button id="show" type="button" aria-controls="password">Mostrar</button></div>
+<label id="newPasswordField" hidden>Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="10" maxlength="256" placeholder="Pelo menos 10 caracteres" disabled></label>
 <label id="codeField" hidden>Código de primeiro acesso<input name="code" autocomplete="off"></label>
 <p class="feedback" id="notice" role="status"></p>
 <button class="primary" id="enter" disabled>Entrar <span aria-hidden="true">↗</span></button>

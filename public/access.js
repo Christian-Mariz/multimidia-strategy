@@ -44,6 +44,17 @@ form.onsubmit = async event => {
       body: JSON.stringify(Object.fromEntries(new FormData(form)))
     });
     if (!res.ok) throw new Error((await res.json()).error);
+    if ((await res.json()).changeRequired) {
+      document.querySelector("#title").textContent = "Escolha sua nova senha";
+      document.querySelector("#intro").textContent = "Defina a senha que você usará para entrar no portal.";
+      document.querySelector("#newPasswordField").hidden = false;
+      form.elements.newPassword.disabled = false;
+      form.elements.newPassword.required = true;
+      form.elements.newPassword.focus();
+      submit.firstChild.textContent = "Salvar e entrar ";
+      submit.disabled = false;
+      return;
+    }
     location.replace("/");
   } catch (err) {
     notice.textContent = err.message || "Falha ao entrar. Tente novamente.";
