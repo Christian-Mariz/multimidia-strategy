@@ -1,3 +1,4 @@
+const Cycle = require("../public/cycle-model.js");
 module.exports = function formats({ XLSX, PptxGenJS, PDFDocument, D }) {
   const DARK = "0B110D", GREEN = "18241B", LIME = "BCFF40", WHITE = "F5F5F5"; // identidade visual
 
@@ -38,23 +39,37 @@ module.exports = function formats({ XLSX, PptxGenJS, PDFDocument, D }) {
       doc.on("end", () => resolve(browser ? new Blob(chunks) : Buffer.concat(chunks)));
       doc.on("error", reject);
       const goals = model.find(section => section.t === "Objetivos e metas");
-      const rows = goals?.r || [];
+      const rows = (goals?.r || []).filter(row => row[7] !== "Reserva");
       if (rows.length) {
-        const cols = Math.max(1, Math.ceil(Math.sqrt(rows.length * 1.4)));
-        doc.addPage({size:[64 + cols*262, 126 + Math.ceil(rows.length/cols)*232],layout:"portrait",margin:24});
-        doc.rect(0, 0, doc.page.width, 74).fill("#173c2b");
-        doc.fillColor("#c3f584").font("Helvetica").fontSize(11).text(title, 32, 12, {width:770,height:18,ellipsis:true});
-        doc.fillColor("white").font("Helvetica-Bold").fontSize(24).text("Canvas estratégico", 32, 34);
-        rows.forEach((row, i) => {
-          const x = 32 + (i%cols)*262, y = 94 + Math.floor(i/cols)*232;
-          doc.roundedRect(x,y,250,216,8).fillAndStroke("#f4f7ef","#bfccbc");
-          doc.roundedRect(x,y,250,38,8).fill("#225038");
-          doc.fillColor("white").font("Helvetica-Bold").fontSize(13).text(row[0] || "Pilar sem nome",x+12,y+5,{width:226,height:31,ellipsis:true});
-          [[1,"Meta"],[6,"Orientações"],[4,"Grupo ou agente responsável"]].forEach(([index,label],j)=>{
-            const top = y+47+j*55;
-            doc.fillColor("#536951").font("Helvetica-Bold").fontSize(9).text(label,x+12,top);
-            doc.fillColor("#193526").font("Helvetica").fontSize(11).text(row[index] || "A definir",x+12,top+13,{width:226,height:39,ellipsis:true});
-          });
+        const cols = Math.min(rows.length,Math.ceil(Math.sqrt(rows.length*1.4)));
+        const width = 52 + cols*266;
+        doc.addPage({size:[width,122+Math.ceil(rows.length/cols)*314],layout:"portrait",margin:20});
+        doc.rect(0,0,width,77).fill("#12392b");
+        const line = (value,x,y,size,h,color,bold=false,w=227) => {
+          doc.fillColor(color).font(bold?"Helvetica-Bold":"Helvetica").fontSize(size)
+            .text(String(value||"A definir"),x,y,{width:w,height:h,ellipsis:true});
+        };
+        line(title,30,13,10,15,"#c3f584",false,width-60);
+        line("Canvas estratégico",30,33,22,30,"white",true,width-60);
+        rows.forEach((r,i) => {
+          const x=30+(i%cols)*266, y=94+Math.floor(i/cols)*314;
+          const tone=["#25754e","#25754e","#326eaa","#995d0d","#7852ac"][Cycle.stages.indexOf(r[8])]||"#25754e";
+          doc.roundedRect(x,y,255,302,10).fillAndStroke("#f5f9f2","#ccdcca");
+          line(r[8] || "Prioridade",x+14,y+13,10,14,tone,true);
+          line(r[0],x+14,y+30,15,36,"#163629",true);
+          line(r[2],x+14,y+66,11,29,"#446154");
+          const pct=Cycle.coverage(r[3]);
+          const display=pct!==null && !String(r[3]).includes("%") ? r[3]+"  ·  "+Math.round(pct)+"%" : r[3];
+          line(display||"A medir",x+14,y+99,15,34,tone,true);
+          if(pct!==null){
+            doc.roundedRect(x+14,y+135,227,5,2).fill("#d5e4d5");
+            if(pct>0)doc.rect(x+14,y+135,227*pct/100,5).fill(tone);
+          }
+          line("Meta: "+(r[1]||"A definir")+(r[5]?" até "+r[5]:""),x+14,y+149,11,26,"#183625",true);
+          line("Orientações",x+14,y+181,10,14,tone,true);
+          line(r[6],x+14,y+196,10.5,48,"#193526");
+          line("Grupo ou agente responsável",x+14,y+249,10,14,tone,true);
+          line(r[4],x+14,y+265,11,28,"#193526");
         });
       }
       doc.addPage();

@@ -1,0 +1,165 @@
+:root{--ink:#163629;--mut:#5b7166;--pr:#24573c;--ln:#dbe4da;--ac:#467934;--bg:#f4f7f3;--lime:#baf284;--deep:#12392b}
+body{font-size:16px;grid-template-columns:245px minmax(0,1fr)}
+svg{flex:none;vertical-align:middle}button,summary,a{touch-action:manipulation}
+button,select,input,textarea,summary{font-family:inherit}
+button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7fae52;outline-offset:2px}
+button{transition:background-color .15s,border-color .15s,box-shadow .15s}
+button:not(.goal):not(.period):not(.activity):not(.nextItem){font-weight:600}
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
+.rail{padding:25px 16px 16px;background:#102e25}
+.railhead{padding:0 12px 19px;border-color:#325140}
+.wordmark img{width:133px}.wordmark span{font-size:10px}
+#sections{scrollbar-width:thin;scrollbar-color:#496a56 transparent}
+nav{padding:5px 0 15px;gap:2px}
+nav small{font-size:11px;color:#98b6a6;letter-spacing:.13em;padding:15px 12px 7px}
+nav button{padding:9px 12px;min-height:38px;color:#e0ede5;font-size:14px;gap:11px}
+nav button::before{display:none}nav button.on{background:var(--lime);color:#143421}
+nav button:not(.on):not(.goal){font-weight:500}
+nav button svg{width:18px;height:18px}
+.account{border-color:#345143;padding-top:14px}
+.progress{flex-wrap:nowrap;flex-direction:column;align-items:start;gap:6px;font-size:13px;margin-bottom:13px}
+.pg{width:100%}.account button:hover{background:#406749}
+.desk{padding:0 clamp(19px,2.7vw,50px) 44px;max-width:1500px;margin:0 auto}
+.tools{min-height:78px;gap:11px;margin:0}
+.plan-tools label{font-size:11px;letter-spacing:.11em}
+.tools select,.tools summary,.soft,.primary,.link,.remove,.period,.filters,.goalTitle,.owner,.phase,.kicker,.actions,.dateSet{display:inline-flex;align-items:center;gap:8px}
+select,.tools select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23324c3f' stroke-width='1.7' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 9px center;padding-right:31px}
+.tools select{max-width:min(37vw,285px)}.tools .pop{z-index:4}
+#exportMenu summary,.primary{color:white;background:#184331;border:1px solid #184331}
+#exportMenu summary::after{content:"";width:7px;height:7px;border-bottom:2px solid;border-right:2px solid;transform:translateY(-1px) rotate(45deg);margin:0 3px}
+#st{font-size:13px}#st:empty{display:none}
+.tools .pop a:hover,.tools .pop button:hover{background:#edf5eb}
+main{font-size:16px;line-height:1.5;color:var(--ink);border-color:var(--ln);padding:clamp(21px,2.5vw,38px)}
+main[data-view=home]{background:none;box-shadow:none;border:0;padding:0}
+main h2,main h3,.team h2{color:var(--ink);line-height:1.25;letter-spacing:-.035em}
+main h2,.team h2{font-size:clamp(25px,2vw,32px)}
+main h3{font-size:19px}
+main p,.helper{color:var(--mut);margin:6px 0 14px}
+main p,.goal,.activity,.nextItem,.panel,.chip{overflow-wrap:anywhere}
+main .hint{font-size:15px;max-width:78ch;margin:7px 0 22px}
+main details{border-radius:12px;padding:15px 18px;margin:12px 0}
+main details[open]{background:#fafcf9}
+main summary{font-size:16px;line-height:1.5}
+main summary svg{margin:0 9px 2px 4px}
+main .lesson{margin:15px 0}
+.link,.primary,.soft,.remove{font-size:14px;line-height:1.4;padding:10px 15px;border-radius:9px;justify-content:center}
+.soft{color:#204c34;border:1px solid #cbd9cc;background:#fff}
+.soft:hover,.activity:hover,.nextItem:hover,.link:hover{background:#eff7eb}
+.primary:hover,#exportMenu summary:hover{background:#2e6448}
+.link,.remove{border:0;color:#29643f;padding:7px 4px}.remove{margin-right:auto;color:#96382c}
+.primary svg,.soft svg,.link svg,.period svg{width:17px;height:17px}
+.vista{background:#124235 url(colinas.svg) right center/auto 100% no-repeat;position:relative;border-radius:18px;overflow:hidden;color:white;padding:clamp(24px,2.25vw,36px) clamp(22px,2.8vw,49px);isolation:isolate}
+.vista:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#124235 0%,#124235 21%,transparent 70%)}
+.vista h1{font-size:clamp(34px,3.4vw,57px);line-height:1.14;letter-spacing:-.05em;margin:9px 0 4px;font-weight:680}
+.kicker{font-size:12px;font-weight:650;letter-spacing:.12em;color:#d1f5ad;text-transform:uppercase}
+.period{color:#eff8ed;border:0;padding:3px 0;font-size:15px;font-weight:500}
+.period:hover{text-decoration:underline}.period svg{width:15px}
+.phase{display:flex;margin-top:19px;width:min(320px,50%);justify-content:space-between;color:#e3f3df;font-size:14px}
+.phase b{color:white}.timebar,.meter{background:#ffffff45;display:block;height:6px;border-radius:8px;width:min(320px,50%);margin-top:7px}
+.timebar i,.meter i{display:block;width:0;height:100%;background:var(--lime);border-radius:8px}
+.titleRow,.first{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.titleRow>*{margin:0;border-top:0}.titleRow h3{padding:0}
+.titleRow{margin:24px 0 14px}main>.titleRow:first-child{margin-top:0}
+main[data-view=home] h2{font-size:clamp(22px,1.8vw,30px)}
+.first,.panel,.goal,.empty,.stage,.milestones div{border-radius:15px;background:white;border:1px solid var(--ln);padding:20px}
+.first{margin-top:17px}.first p{font-size:14px;margin-bottom:0}
+.goalGrid,.milestones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.goal{--color:#25754e;--tint:#e3f4e5;display:flex;align-items:stretch;flex-direction:column;min-width:0;gap:0;text-align:left;white-space:normal;color:var(--ink);padding:clamp(14px,1.4vw,24px);box-shadow:0 2px 4px #1d312606}
+.goal.blue{--color:#326eaa;--tint:#e4effb}.goal.gold{--color:#ab6c12;--tint:#fff1d4}.goal.iris{--color:#7852ac;--tint:#eee6ff}
+.goal:hover,.add:hover{box-shadow:0 4px 14px #234c3112;border-color:var(--color,#4a955e)}
+.goalTitle{gap:10px;font-weight:700;letter-spacing:-.024em;font-size:clamp(16px,1.25vw,19px);line-height:1.25}
+.goalTitle>svg,.nextItem>svg,.activity>svg{margin-left:auto;color:#718579;width:16px;height:16px}
+.medal{display:grid;place-items:center;flex:none;border-radius:11px;background:var(--tint);color:var(--color);width:36px;height:36px}
+.goalDesc,.goalMeta,.goalGuide,.owner{font-size:14px;line-height:1.45}
+.goalDesc{display:block;color:var(--mut);margin:13px 0 12px;flex:1}
+.metric{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.metric strong{color:var(--ink);line-height:1.26;letter-spacing:-.044em;font-weight:700;font-size:28px}
+.metric b{color:var(--color);font-size:16px}
+.meter{position:relative;width:100%;height:7px;background:var(--tint);margin:9px 0 1px}
+.meter i{background:var(--color)}.meter u{display:block;position:absolute;background:var(--ink);top:-2px;height:11px;width:2px;border-radius:1px}
+.goalMeta{color:var(--mut);margin:9px 0 14px}.goalMeta b{color:var(--ink)}
+.goalInfo{color:var(--color);font-weight:650;font-size:14px}.goalGuide{margin:3px 0 14px}
+.owner{border-top:1px solid #e6ebe6;padding-top:13px;color:#315341;font-weight:550}
+.owner svg{width:17px;height:17px}
+.empty{color:var(--mut);font-size:15px}.add{border:1px dashed #95b49c;display:flex;align-items:center;justify-content:center;gap:7px;min-height:140px}
+.splitInfo{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:18px}
+.panel{min-width:0;padding:16px 21px}.panel .titleRow{margin:0 0 8px}
+.nextItem,.activity,.stat{background:none;width:100%;display:grid;align-items:center;gap:12px;font-size:15px;text-align:left;color:var(--ink);border:0;border-radius:0;border-top:1px solid #e6ebe6;padding:13px 0}
+.nextItem{grid-template-columns:62px 1fr auto}
+.dateBox{padding:7px 4px;background:#eef5eb;border-radius:7px;text-align:center;font-weight:650;color:var(--deep);font-size:14px}
+.nextItem small,.activity small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.stat{display:flex;justify-content:space-between;padding:9px 0;gap:8px;font-size:14px}
+.stat span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:#4a916b;margin-right:9px}
+.amber span:before{background:#dfa452}.slate span:before{background:#a2afa6}.blue.stat span:before{background:#588cc7}
+.stat b{font-size:16px}
+.notice{background:#fff4de;color:#704916;padding:12px 15px;border-radius:9px;font-size:15px;margin:14px 0}
+.dateSet,.filters{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 20px}
+.filters select{font-size:15px}
+.filters small{margin-left:auto}
+.activity{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(110px,.65fr) auto;padding:16px 6px}
+.activity:last-child{border-bottom:1px solid var(--ln)}
+.outcome{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.chip{display:inline-block;padding:4px 11px;border-radius:16px;font-size:13px;font-weight:650;background:#e9efeb;color:#355248}
+.dec1{background:#e0f4df;color:#235e3d}.dec2{background:#fff0cb;color:#805311}.dec3{background:#e2eefe;color:#275c8d}.dec4{background:#fbe9e2;color:#8e392a}
+.endRow{margin-top:24px}
+.stage{margin-bottom:15px}.stage h3{margin:0;padding:0;border:0}.stage p{font-size:15px}.stage .soft{margin:0 8px 13px 0}.stage .link{margin-top:10px}
+.milestones{margin:16px 0 22px}.milestones div{background:#f2f8ee;font-size:14px;padding:16px}.milestones b{display:block;margin-bottom:5px;color:#276443}
+.question{border-top:1px solid var(--ln);padding:16px 0 4px}
+.answer,.formGrid label{font-size:15px;color:#274634}
+.answer textarea,.formGrid textarea,.formGrid input,.formGrid select{margin-top:6px;font-size:16px;font-weight:400}
+.question .answer{margin:0 0 7px}
+#entry{width:min(650px,95vw);padding:23px;max-height:92dvh;overflow-y:auto}
+#entry::backdrop{background:#0a291e90;backdrop-filter:blur(3px)}
+.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:15px 0}
+.formGrid label{min-width:0;margin:0;font-size:14px}
+.formGrid .wide{grid-column:1/-1}
+.formGrid .helper{font-size:14px;margin:0}
+.formGrid input,.formGrid textarea,.formGrid select{display:block;padding:9px 10px;border:1px solid #c9d5cc;background-color:#f8faf7;border-radius:8px;width:100%;min-width:0;min-height:44px}
+.formGrid select{padding-right:30px}#editor input{border-color:#c9d5cc;background-color:#f8faf7}
+.formEnd{display:flex;gap:8px;align-items:center;justify-content:end}
+#editor button{margin:0}#editor .remove{margin-right:auto}
+#entryNote{font-size:14px;font-weight:600;color:#84500e}
+#entry .teamhead button{font-size:21px;padding:0 9px}
+#cards .goal{width:320px;min-height:300px}#viewport{padding-top:14px}#cards .goalGuide{flex:1}
+@media(min-width:821px) and (max-height:820px){
+  .rail{padding-top:17px}.railhead{padding-bottom:13px}.wordmark img{width:121px}
+  nav button{min-height:33px;padding:7px 12px}nav small{padding:11px 12px 5px}nav{padding-bottom:10px}.account{padding-top:10px}
+}
+@media(max-width:1140px) and (min-width:821px){
+  body{grid-template-columns:219px minmax(0,1fr)}
+  .rail{padding-left:10px;padding-right:10px}.desk{padding-inline:17px}
+  .plan-tools label{display:none}.tools{padding:11px 0}.vista{background-position:calc(100% + 12px) center}
+  .vista:before{background:linear-gradient(90deg,#124235 0%,#124235dd 31%,transparent 71%)}
+  .goalGrid{gap:10px}.goal{padding:14px}.goalTitle{gap:7px}.medal{width:29px;height:29px}
+  .goalTitle>svg{display:none}.splitInfo{grid-template-columns:1.15fr 1fr}.panel{padding:14px}
+}
+@media(max-width:980px){.goalGrid{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}.milestones{grid-template-columns:1fr;gap:6px}.splitInfo{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .rail{padding:12px 17px}.railhead{padding:0}.wordmark img{width:101px}.wordmark span{font-size:8px}.desk{padding:0 15px 30px}
+  .tools{padding:13px 0;min-height:64px;gap:8px}.plan-tools label{display:none}.tools select{max-width:48vw}
+  .vista{background-position:calc(100% + 20px) center}.vista:before{background:linear-gradient(90deg,#124235 0%,#124235df 31%,transparent 75%)}
+  .goalGrid{gap:12px}.progress{max-width:180px}.phase,.timebar{width:55%}.phase{flex-wrap:wrap;gap:3px}
+  .canvasHead{padding:12px}.zoom{gap:5px}.zoom button{padding:8px 10px;font-size:14px}#scale{font-size:13px}
+  .tools .plan-tools{max-width:100%}.activity{gap:8px}.file-tools{max-width:100%}
+}
+@media(max-width:600px){
+  .tools select{max-width:100%;min-width:0}.tools .plan-tools{width:100%}.file-tools{width:100%;justify-content:space-between}
+  main{padding:16px}.vista{padding:21px 16px;background-size:auto 78%;background-position:calc(100% + 37px) bottom}
+  .vista:before{background:linear-gradient(180deg,#124235 22%,transparent 44%),linear-gradient(90deg,#124235 1%,#124235de 41%,transparent 87%)}
+  .vista h1{font-size:31px}.kicker{font-size:11px}.phase,.timebar{width:52%;font-size:13px}
+  .period{font-size:13px}.goalGrid{grid-template-columns:1fr}
+  .goal{padding:18px}.goalTitle{font-size:18px}.titleRow{margin:19px 0 12px;gap:8px}
+  .titleRow .soft{font-size:13px;padding:8px 10px}.goalDesc{flex:none}.panel{padding:14px}
+  .activity{position:relative;grid-template-columns:1fr auto;font-size:14px}.activity>span:first-child{grid-column:1/-1;margin-right:26px}
+  .activity>svg{position:absolute;top:16px;right:3px}
+  .formGrid{grid-template-columns:1fr}.formGrid .wide{grid-column:auto}
+  #entry{padding:17px}.formEnd{position:sticky;bottom:-17px;background:white;padding:11px 0;margin-bottom:-9px}
+  .formEnd button{padding:10px 11px}main details{padding:12px}.filters svg{display:none}
+  .splitInfo{gap:13px}
+}
+
+@media(min-width:760px) and (max-width:820px){
+  .goalGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .goalTitle{gap:6px;font-size:16px}.medal{width:30px;height:30px}
+  .goalTitle>svg{display:none}
+}

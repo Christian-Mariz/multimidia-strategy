@@ -1,23 +1,20 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planejamento Estratégico</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"></head>
+<title>Planejamento Estratégico · Messiah Multimídia</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="cycle.css"></head>
 <body>
 <aside class="rail">
   <div class="railhead"><div class="wordmark"><img src="/messiah.png" alt="Messiah"><span>Multimídia</span></div><button id="menuToggle" aria-controls="sections" aria-expanded="false">Menu ☰</button></div>
   <div id="sections"><nav id="nav" aria-label="Seções do planejamento"></nav>
-  <div class="account"><strong id="identity"></strong><div><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div></div></div>
+  <div class="account"><div class="progress"><div class="pg"><i id="pb"></i></div><span id="pt"></span></div><strong id="identity"></strong><div><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div></div></div>
 </aside>
 <div class="desk"><dialog class="team" id="team"><div class="teamhead"><h2>Acessos da equipe</h2><button id="dismiss" aria-label="Fechar">×</button></div><ul id="members"></ul>
 <form id="newMember"><h3>Cadastrar pessoa</h3><label>Nome<input name="name" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Senha individual<input name="password" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="Pelo menos 10 caracteres" required></label><button class="b p">Criar acesso</button></form><p role="status" id="teamStatus"></p></dialog>
-<header class="hero"><div class="heroText"><span class="eyebrow">ADRB / Portal da equipe</span><h1>Planejamento<br>Estratégico</h1>
-  <div class="progress"><div class="pg"><i id="pb"></i></div><span id="pt"></span></div></div>
-  <div class="signal" aria-hidden="true"></div></header>
-<div class="tools"><div class="plan-tools"><label for="plans">Plano atual</label><select id="plans"></select>
+<div class="tools"><div class="plan-tools"><label for="plans">Planejamento</label><select id="plans"></select>
   <details id="planMenu"><summary>Gerenciar</summary><div class="pop">
     <button id="new">Novo</button><button id="ren">Renomear</button><button id="del">Excluir</button><button id="planAccess" hidden>Acessos do plano</button></div></details></div>
-  <div class="file-tools"><span id="st" role="status"></span><details id="exportMenu"><summary>Exportar ↓</summary><div class="pop"><a data-f="xlsx">Excel</a><a data-f="pptx">PowerPoint</a><a data-f="pdf">PDF</a><a data-f="docx">Word</a></div></details></div>
+  <div class="file-tools"><span id="st" role="status"></span><details id="exportMenu"><summary>Exportar</summary><div class="pop"><a data-f="xlsx">Excel</a><a data-f="pptx">PowerPoint</a><a data-f="pdf">PDF</a><a data-f="docx">Word</a></div></details></div>
 </div>
 <dialog class="team" id="planAccessDialog">
   <div class="teamhead"><h2>Acessos do plano</h2><button id="closePlanAccess" aria-label="Fechar">×</button></div>
@@ -27,6 +24,8 @@
 </dialog>
 <main id="main" tabindex="-1"></main></div>
 <dialog id="canvas"><div class="canvasHead"><div><small id="canvasPlan"></small><h2>Canvas estratégico</h2></div><div class="zoom"><button id="minus" aria-label="Diminuir zoom">−</button><output id="scale"></output><button id="plus" aria-label="Aumentar zoom">+</button><button id="fit">Ajustar à tela</button><button id="canvasPDF">PDF</button><button id="closeCanvas" aria-label="Fechar quadro">×</button></div></div><div id="viewport"><div id="extent"><div id="cards"></div></div></div></dialog>
-<dialog id="cardEdit" class="team"><form id="cardForm"><h2>Editar cartão</h2><div id="cardFields"></div><button type="submit">Salvar</button> <button type="button" id="cancelCard">Cancelar</button></form></dialog>
+
+<dialog id="entry" class="team"><form id="editor"></form></dialog>
+<script src="cycle-model.js"></script><script src="cycle.js"></script>
 <script src="canvas.js"></script><script src="app.js"></script><script src="team.js"></script>
 </body></html>

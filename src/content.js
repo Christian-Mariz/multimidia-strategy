@@ -1,4 +1,5 @@
 // Conteúdo do modelo de planejamento (perguntas, tabelas, áreas) e montagem do modelo de exportação.
+const Cycle = require("../public/cycle-model.js");
 const ST = ["Não iniciada", "Em andamento", "Concluída"];
 const AC = ["Ação", "Responsável", "Prazo", "Custo (R$)", "Status"];
 
@@ -15,15 +16,24 @@ const G = [
 const QA = [];
 G.forEach(([g, qs]) => qs.forEach((q) => QA.push([g, q, "q" + QA.length])));
 
-const NAV = [["dx", "Diagnóstico"], ["mvv", "Missão, visão e valores"], ["sw", "SWOT"], ["lt", "Leitura do diagnóstico"], ["ob", "Objetivos e metas"], ["cr", "Cronograma"], ["oc", "Orçamento"], ["p2", "Plano por área"]];
+const NAV = [
+  ["home","Visão geral"], ["lead","Trilha do líder"], ["inv","Inventário"], ["dx","Diagnóstico"],
+  ["path","Discipulado"], ["ob","Metas do semestre"], ["p2","Plano por área"], ["canvas","Visualizar plano"],
+  ["cr","Calendário"], ["mvv","Missão, visão e valores"], ["lt","Leitura do diagnóstico"],
+  ["sw","Análise SWOT"], ["oc","Orçamento"]
+];
 
 const AR = ["Acolhimento e visitantes", "Discipulado e EBD", "Adolescentes e jovens", "Crianças", "Mulheres", "Homens", "Louvor", "Multimídia e comunicação", "Missões e evangelismo", "Ação social", "Finanças e patrimônio", "Governança e liderança", "Congregações", "Marco ou evento principal"];
 
 const TB = {
   lt: { t: "Leitura do diagnóstico", c: ["Verificação", "O que procurar", "Conclusão"], d: [["Contradição central", "Algum valor declarado conflita com uma dor ou com a maior despesa?", ""], ["Dados que faltam", "Quais números a igreja não tem (visitantes, retorno, afastamentos)? Medir vem primeiro.", ""], ["Relação com congregações", "O modelo de contribuição e autonomia gera desgaste?", ""], ["Nova geração", "Quem substitui a liderança atual? O crescimento de hoje se sustenta?", ""]] },
-  ob: { t: "Objetivos e metas", c: ["Pilar", "Meta mensurável", "Indicador", "Situação atual", "Grupo ou agente responsável", "Prazo", "Orientações"], d: ["Acolhimento e retenção", "Discipulado e crescimento", "Nova geração e sucessão", "Governança e comunicação", "Finanças", "Marco ou evento principal", "Congregações (segunda fase)"].map((e) => [e, "", "", "", "", "", ""]) },
-  cr: { t: "Cronograma", c: ["Fase", "Período", "Foco", "Entregas"], d: [["1. Fundação", "", "Dados, missão/visão/valores, comissão, local ou marco, plano financeiro", ""], ["2. Execução", "", "Acolhimento, discipulado, jovens, captação, contratações", ""], ["3. Reta final", "", "Mobilização, memória histórica, logística, evento", ""], ["4. Congregações", "", "Segunda frente do plano", ""]] },
-  oc: { t: "Orçamento", c: ["Item", "Valor (R$)", "Fonte do recurso"], d: ["Receita atual mensal", "Despesas fixas (folha, energia, água, transporte)", "Parcela de dívida ou obra", "Sobra mensal", "Custo do evento ou marco", "Meta de receita nova"].map((i) => [i, "", ""]) },
+  ob: { t: "Objetivos e metas", c: ["Pilar", "Meta mensurável", "Indicador", "Situação atual", "Grupo ou agente responsável", "Prazo", "Orientações"], d: [] },
+  cr: { t: "Cronograma", c: ["Fase", "Período", "Foco", "Entregas"], d: [
+    ["1. Observar", "Dias 1 a 15", "Medir o ponto de partida e revisar a agenda", ""],
+    ["2. Experimentar", "Dias 16 a 60", "Delegar uma rotina e acompanhar as pessoas", ""],
+    ["3. Avaliar", "Dias 61 a 90", "Comparar resultados e ouvir a equipe", ""]
+  ] },
+  oc: { t: "Orçamento", c: ["Item", "Valor (R$)", "Fonte do recurso"], d: ["Receita atual mensal", "Despesas fixas (folha, energia, água, transporte)", "Parcela de dívida ou obra", "Sobra mensal", "Custo das prioridades", "Meta de receita nova"].map((i) => [i, "", ""]) },
 };
 AR.forEach((a, i) => (TB["ar" + i] = { t: a, c: AC, d: [["", "", "", "", ST[0]]] }));
 
@@ -33,15 +43,41 @@ const rowsOf = (data, id) => (data.t && data.t[id]) || TB[id].d;
 function buildModel(data = {}) {
   const f = (k) => (data.f && data.f[k]) || "";
   const m = [];
-  m.push({ t: "Diagnóstico", h: ["Bloco", "Pergunta", "Resposta"], r: QA.map((q) => [q[0], q[1], f(q[2])]) });
+  // Preserve a exportação integral dos históricos enquanto ainda não foram editados no ciclo.
+  const historic = !data.cycleVersion && QA.some(q => f(q[2]));
+  if (historic) {
+    m.push({ t: "Diagnóstico", h: ["Bloco", "Pergunta", "Resposta"], r: QA.map(q => [q[0], q[1], f(q[2])]) });
+  } else {
+    const fields = Cycle.focus.flatMap(([, ...keys]) => keys);
+    const leader = Cycle.leadership.flatMap(([group,qs]) => qs.map(([key,q]) => [group,q,f(key)]));
+    if (f("inicio") || leader.some(r => r[2])) m.push({ t:"Trilha do líder", h:["Tema","Pergunta","Resposta"],
+      r:[["Ciclo","Início",Cycle.dateLabel(f("inicio"))],...leader] });
+    m.push({ t: "Diagnóstico", h: ["Pergunta", "Resposta"], r: Cycle.focus.map(([q,k,other]) =>
+      [q, other ? "Forças: "+f(k)+" • Desafios: "+f(other) : Cycle.focusValue(data,k) || ""]) });
+    const extra = QA.filter(q => !fields.includes(q[2]) && f(q[2]));
+    if (extra.length) m.push({ t:"Diagnóstico complementar", h:["Bloco","Pergunta","Resposta"],r:extra.map(([g,q,k]) => [g,q,f(k)]) });
+  }
+  const actions = Cycle.inventory(data,AR);
+  const agenda = actions.filter(({row}) => Cycle.ready(row)).sort(Cycle.byDate);
+  if (agenda.length) m.push({t:"Calendário", h:["Prazo","Atividade","Responsável","Resultado"],
+    r:agenda.map(({row:r}) => [Cycle.dateLabel(r[2]),r[0],r[1],r[6]])});
+  if (actions.length) {
+    m.push({t:"Inventário", h:["Área","Atividade","Etapa","Resultado esperado","Depende do pastor?","Tipo","Decisão"],
+      r:actions.map(({area,row:r})=>[area,r[0],r[5],r[6],r[7],r[8],r[9]||"Em análise"].map(v=>v||""))});
+    const reviews = actions.filter(({row})=>row.slice(10,13).some(Cycle.filled));
+    if (reviews.length) m.push({t:"Revisões de atividades",h:["Área","Atividade","Revisão","Motivo ou avaliação","Tempo e recursos disponíveis"],
+      r:reviews.map(({area,row:r})=>[area,r[0],Cycle.dateLabel(r[10]),r[11],r[12]].map(v=>v||""))});
+  }
   m.push({ t: "Missão, visão e valores", h: ["Item", "Texto"], r: [["Missão", f("m")], ["Visão", f("v")], ["Valores", f("vl")]] });
   m.push({ t: "SWOT", h: ["Quadrante", "Itens"], r: [["Forças", f("sf")], ["Fraquezas", f("sw")], ["Oportunidades", f("so")], ["Ameaças", f("st")]] });
-  ["lt", "ob", "cr", "oc"].forEach((id) => m.push({ t: TB[id].t, h: TB[id].c, r: rowsOf(data, id) }));
+  const objectives = Cycle.goals(data).map(({row}) => [...TB.ob.c,...Cycle.goalColumns].map((_,j)=>j===5?Cycle.dateLabel(row[j]):row[j] || ""));
+  m.push({t:TB.ob.t,h:[...TB.ob.c,...Cycle.goalColumns],r:objectives});
+  ["lt", "cr", "oc"].forEach((id) => m.push({ t: TB[id].t, h: TB[id].c, r: rowsOf(data, id) }));
   const pa = [];
   AR.forEach((a, i) => {
-    let rs = rowsOf(data, "ar" + i).filter((r) => r.slice(0, 4).some((x) => x));
+    let rs = rowsOf(data, "ar" + i).filter((r) => r.some((v,j) => Cycle.filled(v) && !(j === 4 && v === ST[0])));
     if (!rs.length && f("n" + i)) rs = [["", "", "", "", ""]];
-    rs.forEach((r) => pa.push([a, f("n" + i)].concat(r)));
+    rs.forEach((r) => pa.push([a, f("n" + i), ...AC.map((_,j)=>j===2?Cycle.dateLabel(r[j]):r[j] || "")]));
   });
   m.push({ t: "Plano de ações por área", h: ["Área", "Necessidade"].concat(AC), r: pa });
   return m;

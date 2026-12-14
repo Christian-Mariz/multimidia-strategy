@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let SC, plan, S = { f: {}, t: {} }, cur = "dx", timer;
+let SC, plan, S = { f: {}, t: {} }, cur = "home", timer;
 const OP = {};
 let restrictPlans = false, isAdmin = false;
 const access = apiAccess();
@@ -22,8 +22,7 @@ const ta = (k, v, r) => `<textarea rows="${r || 3}" data-k="${k}">${esc(v)}</tex
 
 function tbl(id, add) {
   const c = SC.TB[id].c;
-  if (id === "ob") R(id).forEach(row => { while (row.length < c.length) row.push(""); });
-  const rows = R(id).map((r, i) => `<tr>${c.map((x, j) => `<td>${x === "Status"
+  const rows = (S.t[id] || SC.TB[id].d).map((r, i) => `<tr>${c.map((x, j) => `<td>${x === "Status"
     ? `<select data-k="t|${id}|${i}|${j}">${SC.ST.map((o) => `<option${r[j] === o ? " selected" : ""}>${o}</option>`).join("")}</select>`
     : ta(`t|${id}|${i}|${j}`, r[j], 2)}</td>`).join("")}${add ? `<td><button class="x" data-del="${id}|${i}" aria-label="Remover linha">×</button></td>` : ""}</tr>`).join("");
   return `<div class="sc"><table><thead><tr>${c.map((x) => `<th>${x}</th>`).join("")}${add ? "<th></th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>${add ? `<button class="b" data-add="${id}">Adicionar linha</button>` : ""}`;
@@ -31,29 +30,30 @@ function tbl(id, add) {
 const hd = (t, h) => `<h2>${t}</h2><p class="hint">${h}</p>`;
 
 const V = {
-  dx: () => hd("Diagnóstico", "Responda como preferir. O que não souber, escreva “não sei” e anote quem pode descobrir.") +
-    SC.G.map(([g, qs]) => `<h3>${g}</h3>` + qs.map((q) => { const id = SC.QA.find((x) => x[1] === q)[2]; return `<label>${q}</label>${ta("f|" + id, S.f[id])}`; }).join("")).join(""),
-  mvv: () => hd("Missão, visão e valores", "Defina os três antes de qualquer meta e valide com o pastor presidente.") +
+  home: overview, lead: leaderView, inv: inventoryView, dx: diagnosisView, path: pathView,
+  ob: goalsView, cr: calendarView, p2: areaView,
+  mvv: () => hd("Missão, visão e valores", "Confira se as prioridades escolhidas estão a serviço da missão. Seja breve.") +
     [["m", "Missão", "A razão de existir da igreja: o que fazemos hoje e para quem."], ["v", "Visão", "O ponto aonde queremos chegar no prazo do plano, a imagem do futuro que orienta as decisões."], ["vl", "Valores (um por linha)", "Os princípios inegociáveis que guiam como agimos e decidimos no dia a dia."]]
       .map(([k, l, e]) => `<label>${l}</label><div class="hint" style="margin:0 0 4px">${e}</div>${ta("f|" + k, S.f[k], k === "vl" ? 6 : 3)}`).join(""),
   sw: () => hd("Análise SWOT", "Itens curtos e específicos, de preferência com números.") +
     `<div class="g2">${[["sf", "Forças"], ["sw", "Fraquezas"], ["so", "Oportunidades"], ["st", "Ameaças"]].map(([k, l]) => `<div><label>${l}</label>${ta("f|" + k, S.f[k], 7)}</div>`).join("")}</div>`,
   lt: () => hd("Leitura do diagnóstico", "Antes de definir metas, anote a conclusão de cada verificação.") + tbl("lt"),
-  ob: () => hd("Objetivos e metas", "Toda meta precisa de número, prazo, dono e forma de medir.") + tbl("ob", 1),
-  cr: () => hd("Cronograma", "Distribua os meses restantes até o marco principal em quatro fases.") + tbl("cr"),
   oc: () => hd("Orçamento", "Compare as despesas fixas e a dívida com o faturamento para ver a folga real.") + tbl("oc", 1),
-  p2: () => hd("Parte 2: Plano de ações por área", "Para cada área, descreva a necessidade e as ações para atendê-la.") +
-    SC.AR.map((a, i) => `<details data-o="${i}"${OP[i] ? " open" : ""}><summary>${a}<small>${R("ar" + i).filter((r) => r[0]).length} ações</small></summary><label>Necessidade</label>${ta("f|n" + i, S.f["n" + i], 2)}${tbl("ar" + i, 1)}</details>`).join(""),
 };
 
 function prog() {
-  const n = SC.QA.filter((q) => (S.f[q[2]] || "").trim()).length;
-  $("#pb").style.width = (n / SC.QA.length) * 100 + "%";
-  $("#pt").textContent = `${n} de ${SC.QA.length} perguntas respondidas`;
+  const n = Cycle.answered(S);
+  $("#pb").style.width = (n / Cycle.focus.length) * 100 + "%";
+  $("#pt").textContent = "Diagnóstico · " + n + " de " + Cycle.focus.length;
+  if ($("#countDx")) $("#countDx").textContent = n+" de "+Cycle.focus.length;
 }
 function render() {
-  $("#nav").innerHTML = '<small>Parte 1</small>' + SC.NAV.map(([k, l]) => (k === "p2" ? "<small>Parte 2</small>" : "") + `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}">${l}</button>`).join("") +
-    '<button data-n="canvas" aria-haspopup="dialog">Visualizar plano</button>';
+  $("#nav").innerHTML = SC.NAV.map(([k,l]) => {
+    const section = {home:"Planejamento", inv:"Plano estratégico", mvv:"Complementos"}[k];
+    return (section ? "<small>"+section+"</small>" : "") +
+      `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}"${k === 'canvas' ? ' aria-haspopup="dialog"' : ''}>${icon(k)}${esc(l)}</button>`;
+  }).join("");
+  $("#main").dataset.view=cur;
   $("#main").innerHTML = V[cur]();
   document.querySelectorAll("[data-f]").forEach((a) => (a.href = `/api/plans/${plan.id}/export/${a.dataset.f}`));
   prog();
@@ -71,6 +71,7 @@ function persist(target, snapshot) {
   return pendingSave;
 }
 function save() {
+  S.cycleVersion = 1;
   $("#st").textContent = "Salvando…";
   clearTimeout(timer);
   const target = plan;
@@ -95,6 +96,7 @@ async function open(id) {
   if (timer) await flush();
   if (!id) return;
   plan = await api("/plans/" + id);
+  resetFilters();
   $("#st").textContent = "Salvo";
   S = structuredClone(plan.data); S.f = S.f || {}; S.t = S.t || {};
   await listPlans(id);
@@ -105,7 +107,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.n === "canvas") { setMenu(false); openCanvas(); return; }
-  if (d.n) { cur = d.n; render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0); }
+  if (d.n) { resetFilters(); cur = d.n; render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0); }
   else if (d.add) { R(d.add).push(blank(d.add)); save(); render(); }
   else if (d.del) { const [i, j] = d.del.split("|"); R(i).splice(+j, 1); if (!R(i).length) R(i).push(blank(i)); save(); render(); }
   else if (b.id === "new") { const n = prompt("Nome do novo plano:", "Novo plano"); if (n) open((await api("/plans", { method: "POST", body: JSON.stringify({ name: n }) })).id); }
@@ -115,7 +117,9 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.k; if (!k) return;
   const p = k.split("|");
-  if (p[0] === "f") { S.f[p[1]] = e.target.value; prog(); } else S.t[p[1]][+p[2]][+p[3]] = e.target.value;
+  if (p[0] === "f") S.f[p[1]] = e.target.value;
+  else R(p[1])[+p[2]][+p[3]] = e.target.value;
+  prog();
   save();
 });
 document.addEventListener("toggle", (e) => { if (e.target.dataset && e.target.dataset.o != null) OP[e.target.dataset.o] = e.target.open; }, true);
@@ -177,3 +181,17 @@ document.addEventListener("click", event => {
     if (!menu.contains(event.target) || event.target.closest(".pop")) menu.open = false;
   }
 });
+
+// Exportar somente depois da última gravação, inclusive se a digitação acabou de terminar.
+async function exportPlan(format) {
+  try {
+    await flush();
+    location.assign(document.querySelector('[data-f="'+format+'"]').href);
+  } catch {
+    alert("Não foi possível salvar o plano. Confira as alterações antes de exportar.");
+  }
+}
+document.querySelectorAll("[data-f]").forEach(link => link.addEventListener("click", event => {
+  event.preventDefault();
+  exportPlan(link.dataset.f);
+}));
