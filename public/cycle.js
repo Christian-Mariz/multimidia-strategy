@@ -1,5 +1,6 @@
 // Tela do ciclo pastoral. Edições passam pelo salvamento e pelas permissões do plano atual.
 const paths = {
+  sim:"M3 3v18h18M7 15l5-6 4 3 5-8M17 4h4v4",
   home:"M3 3h7v9H3zM14 3h7v5h-7zM3 16h7v5H3zM14 12h7v9h-7z",
   lead:"M12 21v-5m0-4a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 6 0 0 1 16 0M19 4l2-2M5 4 3 2",
   inv:"M9 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-4M9 3h6v4H9zM8 12h8M8 16h6",
@@ -76,7 +77,7 @@ function overview() {
     <div class="timebar"><i style="width:${progress}%"></i></div>
   </section>
   ${!start ? `<div class="first"><div><b>Comece pela agenda do pastor</b><p>Reserve um horário para formar líderes e defina o que a equipe pode assumir.</p></div>${navButton("lead","Iniciar trilha","primary")}</div>`:""}
-  ${titleRow("Prioridades do semestre",navButton("canvas",icon("canvas")+"Visualizar plano","soft"))}
+  ${titleRow("Prioridades do semestre",`<div class="simQuick">${navButton("sim",icon("sim")+"Simular evolução","primary")}${navButton("canvas",icon("canvas")+"Visualizar plano","soft")}</div>`)}
   ${goalAlert()}${listGoals(focus.slice(0,3))}
   <div class="splitInfo"><section class="panel">
     ${titleRow("Próximas atividades",navButton("cr","Ver calendário"),"h3")}

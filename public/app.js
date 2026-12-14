@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let SC, plan, S = { f: {}, t: {} }, cur = "home", timer;
+let SC, plan, S = { f: {}, t: {} }, cur = location.hash === "#simulador" ? "sim" : "home", timer;
 const OP = {};
 let restrictPlans = false, isAdmin = false;
 const access = apiAccess();
@@ -30,7 +30,7 @@ function tbl(id, add) {
 const hd = (t, h) => `<h2>${t}</h2><p class="hint">${h}</p>`;
 
 const V = {
-  home: overview, lead: leaderView, inv: inventoryView, dx: diagnosisView, path: pathView,
+  home: overview, sim: Simulator.view, lead: leaderView, inv: inventoryView, dx: diagnosisView, path: pathView,
   ob: goalsView, cr: calendarView, p2: areaView,
   mvv: () => hd("Missão, visão e valores", "Confira se as prioridades escolhidas estão a serviço da missão. Seja breve.") +
     [["m", "Missão", "A razão de existir da igreja: o que fazemos hoje e para quem."], ["v", "Visão", "O ponto aonde queremos chegar no prazo do plano, a imagem do futuro que orienta as decisões."], ["vl", "Valores (um por linha)", "Os princípios inegociáveis que guiam como agimos e decidimos no dia a dia."]]
@@ -53,9 +53,10 @@ function render() {
     return (section ? "<small>"+section+"</small>" : "") +
       `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}"${k === 'canvas' ? ' aria-haspopup="dialog"' : ''}>${icon(k)}${esc(l)}</button>`;
   }).join("");
+  $("#exportMenu summary").textContent = cur === "sim" ? "Exportar simulação" : "Exportar";
   $("#main").dataset.view=cur;
   $("#main").innerHTML = V[cur]();
-  document.querySelectorAll("[data-f]").forEach((a) => (a.href = `/api/plans/${plan.id}/export/${a.dataset.f}`));
+  document.querySelectorAll("[data-f]").forEach((a) => (a.href = cur === "sim" ? "#simulador" : `/api/plans/${plan.id}/export/${a.dataset.f}`));
   prog();
 }
 let pendingSave = Promise.resolve();
@@ -96,6 +97,7 @@ async function open(id) {
   if (timer) await flush();
   if (!id) return;
   plan = await api("/plans/" + id);
+  Simulator.select("plan");
   resetFilters();
   $("#st").textContent = "Salvo";
   S = structuredClone(plan.data); S.f = S.f || {}; S.t = S.t || {};
@@ -107,7 +109,13 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.n === "canvas") { setMenu(false); openCanvas(); return; }
-  if (d.n) { resetFilters(); cur = d.n; render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0); }
+  if (d.n) {
+    resetFilters(); cur = d.n;
+    if (cur === "sim" || location.hash === "#simulador") {
+      history.replaceState(null, "", location.pathname + location.search + (cur === "sim" ? "#simulador" : ""));
+    }
+    render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0);
+  }
   else if (d.add) { R(d.add).push(blank(d.add)); save(); render(); }
   else if (d.del) { const [i, j] = d.del.split("|"); R(i).splice(+j, 1); if (!R(i).length) R(i).push(blank(i)); save(); render(); }
   else if (b.id === "new") { const n = prompt("Nome do novo plano:", "Novo plano"); if (n) open((await api("/plans", { method: "POST", body: JSON.stringify({ name: n }) })).id); }
@@ -142,7 +150,11 @@ async function init() {
   if (!session.user) return location.replace("/login");
   restrictPlans = !!session.planPermissions;
   isAdmin = !!session.user.admin;
-  SC = SC || (await api("/schema"));
+  Simulator.setUser(session.user.id);
+  if (!SC) {
+    SC = await api("/schema");
+    SC.NAV.splice(1, 0, ["sim", "Simulador"]);
+  }
   let L = await api("/plans");
   if (!L.length && !restrictPlans) L = [await api("/plans", { method: "POST", body: JSON.stringify({ name: "Meu plano" }) })];
   if (L.length) return open(L[0].id);
@@ -159,9 +171,18 @@ async function init() {
 init().catch(() => { $("#st").textContent = "Falha ao carregar o portal. Atualize a página."; });
 
 
+window.addEventListener("hashchange", () => {
+  if (!plan || (location.hash !== "#simulador" && cur !== "sim")) return;
+  cur = location.hash === "#simulador" ? "sim" : "home";
+  setMenu(false); render(); scrollTo(0, 0);
+});
+$("#copyrightYear").textContent = new Date().getFullYear();
+window.matchMedia("(max-width: 820px)").addEventListener("change", () => setMenu(false));
+$("#manage").addEventListener("click", () => setMenu(false));
 function setMenu(expanded) {
   $("#menuToggle").setAttribute("aria-expanded", String(expanded));
   document.body.classList.toggle("menu-open", expanded);
+  $(".desk").inert = expanded;
 }
 $("#menuToggle").addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
 document.addEventListener("keydown", event => {
@@ -184,9 +205,10 @@ document.addEventListener("click", event => {
 
 // Exportar somente depois da última gravação, inclusive se a digitação acabou de terminar.
 async function exportPlan(format) {
+  if (cur === "sim" && !$("#canvas").open) return Simulator.download(format);
   try {
     await flush();
-    location.assign(document.querySelector('[data-f="'+format+'"]').href);
+    location.assign("/api/plans/" + plan.id + "/export/" + format);
   } catch {
     alert("Não foi possível salvar o plano. Confira as alterações antes de exportar.");
   }

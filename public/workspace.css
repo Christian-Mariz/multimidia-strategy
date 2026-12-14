@@ -3,16 +3,29 @@
 }
 body{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:start;font-family:Inter,"Segoe UI",system-ui,sans-serif}
 .rail{background:#12271f;color:#f4f7ee;position:sticky;top:0;height:100dvh;padding:34px 20px 22px;display:flex;flex-direction:column}
-.wordmark{display:grid;justify-items:start;gap:3px}.wordmark img{width:149px;height:auto}.wordmark span,.eyebrow,nav small,.plan-tools label{font-size:10px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
-.railhead{padding:0 10px 26px;border-bottom:1px solid #34483d}.wordmark span{letter-spacing:.32em;color:#dce7d7}
-#sections{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
+.eyebrow,nav small,.plan-tools label{font-size:10px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.railhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;border-bottom:1px solid #345445}
+.railBrand{display:flex;align-items:center;gap:11px;min-width:0;line-height:1.2}
+.railBrand img{display:block;flex:none;border-radius:12px;box-shadow:0 0 0 1px #e7ffd42b}
+.railBrand span{display:block;font-size:.78125rem;font-weight:600;color:var(--lime);margin-bottom:4px}
+.railBrand strong{display:block;font-size:1.0625rem;font-weight:670;letter-spacing:-.025em;color:#f7fcf6;overflow-wrap:anywhere}
+#sections{display:flex;flex-direction:column;flex:1;min-height:0}
+.railScroll{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px}
+.railScroll>*{flex:none}
+.railScroll button:focus-visible{outline-offset:-3px}
+.railFooter{flex:none;border-top:1px solid #345445;padding:14px 8px 0;color:#c4d7cc;font-size:.78125rem;line-height:1.5}
+.railFooter>*{display:block}
+.railFooter strong{color:#f3f9f1;font-size:.875rem;margin-bottom:2px}
+.railFooter span:last-child{font-variant-numeric:tabular-nums}
 nav{display:flex;flex-direction:column;gap:4px;padding:14px 0;border:0}
 nav small{display:block;color:#a8baac;padding:15px 10px 5px}
 nav button{display:flex;align-items:center;gap:12px;padding:10px 12px;color:#dce7dd;line-height:1.3;font-size:14px;border-radius:8px;white-space:normal}
 nav button::before{content:"";height:9px;width:9px;border:1.5px solid currentColor;border-radius:3px;flex:none}
 nav button:hover{background:#233f31}nav button.on{background:#c3f584;color:#183323;font-weight:700}nav button.on::before{background:currentColor}
 .account{margin-top:auto;border-top:1px solid #34483d;padding:18px 8px 0}.account strong{display:block;font-size:14px;margin-bottom:8px}.account button,#menuToggle{font-size:13px;color:#e1eadd;border-color:#506758;padding:5px 12px;margin-right:6px}
-#menuToggle{display:none}.desk{width:100%;max-width:1480px;padding:clamp(16px,2.7vw,42px);margin:auto}
+#menuToggle{display:none;align-items:center;gap:6px;margin:0;min-height:42px;padding:8px 10px;font-size:.875rem;border-radius:9px;flex:none}
+#menuToggle[aria-expanded=false] path:last-child,#menuToggle[aria-expanded=true] path:first-child{display:none}
+#menuToggle[aria-expanded=true]{background:#264b3d;color:white}.desk{width:100%;max-width:1480px;padding:clamp(16px,2.7vw,42px);margin:auto}
 .hero{position:relative;isolation:isolate;overflow:hidden;background:#173c2b;color:#fff;border:0;border-radius:22px;padding:clamp(24px,3vw,46px)}
 .heroText{z-index:1}.eyebrow{color:#c3ed9c}.hero h1{font-size:clamp(38px,4.35vw,74px);font-weight:650;letter-spacing:-.065em;line-height:.98;margin:14px 0 23px}
 .progress{display:flex;align-items:center;flex-wrap:wrap;gap:9px 12px;color:#d2e1d4;font-size:12px}.pg{width:108px;height:5px;margin:0;background:#56735d}.pg i{background:#c3f584}
@@ -27,8 +40,20 @@ main h2{font-size:clamp(25px,2.3vw,38px);letter-spacing:-.045em;line-height:1.2}
 main h3{border-top:1px solid #e0e6de;padding-top:22px;font-size:18px;letter-spacing:-.025em;margin:22px 0 12px}
 main label{margin:16px 0 7px}textarea{background:#f8faf6;border-radius:9px;border-color:#ccd7ce;padding:12px}main:focus{outline:none}
 @media(max-width:820px){
-  body{display:block}.rail{height:auto;position:sticky;z-index:6;padding:12px 16px}.railhead{display:flex;align-items:center;justify-content:space-between;padding:0;border:0}.wordmark img{width:98px}.wordmark span{font-size:8px}
-  #menuToggle{display:block}#sections{display:none}.menu-open #sections{display:flex;max-height:75dvh;padding-bottom:8px}
+  body{display:block}
+  .rail{height:auto;z-index:6}
+  .railhead{border:0}
+  .railBrand img{width:46px;height:46px;border-radius:10px}
+  .railBrand strong{font-size:.96875rem}
+  #menuToggle{display:inline-flex}
+  #sections{display:none}
+  body.menu-open{overflow:hidden}
+  .menu-open #sections{
+    display:flex;position:absolute;inset:100% 0 auto;height:calc(100vh - 100%);height:calc(100dvh - 100%);
+    padding-inline:inherit;padding-bottom:max(12px,env(safe-area-inset-bottom));background:inherit;border-top:1px solid #345445
+  }
+  .railFooter{padding:12px 12px 0}
+  .railScroll nav button{min-height:44px}
   nav{flex-direction:column;overflow:visible}nav small{display:block}.desk{padding:14px}.tools{margin:14px 0}.hero{border-radius:14px}.signal{width:42%;opacity:.45}
   .g2{grid-template-columns:1fr}.account{margin-top:8px}
 }
@@ -40,3 +65,8 @@ main label{margin:16px 0 7px}textarea{background:#f8faf6;border-radius:9px;borde
 .canvasCard{border:1px solid #b7c8ba;background:white;color:#183826;text-align:left;padding:0 14px 14px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch}
 .canvasCard strong{background:#225038;color:#fff;padding:12px 14px;margin:0 -14px 4px;font-size:17px}.canvasCard span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#526851;margin:9px 0 2px}.canvasCard b{font-size:14px;font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #cardEdit{max-height:90dvh;overflow:auto}#cardFields textarea{display:block}.canvasCard:focus-visible{outline-offset:-3px}
+
+.railScroll .account strong{overflow-wrap:anywhere}
+.railScroll .account div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+.railScroll .account button{margin:0;min-height:36px}
+@media(max-width:820px){.railScroll .account button{min-height:44px}}

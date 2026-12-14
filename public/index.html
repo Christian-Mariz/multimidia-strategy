@@ -2,12 +2,33 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planejamento Estratégico · Messiah Multimídia</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="cycle.css"></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="cycle.css"><link rel="stylesheet" href="simulator.css"></head>
 <body>
-<aside class="rail">
-  <div class="railhead"><div class="wordmark"><img src="/messiah.png" alt="Messiah"><span>Multimídia</span></div><button id="menuToggle" aria-controls="sections" aria-expanded="false">Menu ☰</button></div>
-  <div id="sections"><nav id="nav" aria-label="Seções do planejamento"></nav>
-  <div class="account"><div class="progress"><div class="pg"><i id="pb"></i></div><span id="pt"></span></div><strong id="identity"></strong><div><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div></div></div>
+<aside class="rail" aria-label="Menu do planejamento">
+  <div class="railhead">
+    <div class="railBrand">
+      <img src="messiah-multimidia.png" alt="" width="56" height="56">
+      <div><span>Messiah Multimídia</span><strong>Planejamento Estratégico</strong></div>
+    </div>
+    <button id="menuToggle" aria-controls="sections" aria-expanded="false">
+      Menu <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/><path d="m4 4 12 12M16 4 4 16"/></svg>
+    </button>
+  </div>
+  <div id="sections">
+    <div class="railScroll">
+      <nav id="nav" aria-label="Seções do planejamento"></nav>
+      <div class="account">
+        <div class="progress"><div class="pg"><i id="pb"></i></div><span id="pt"></span></div>
+        <strong id="identity"></strong>
+        <div><button id="manage" hidden>Equipe</button><button id="logout">Sair</button></div>
+      </div>
+    </div>
+    <footer class="railFooter">
+      <strong>© <span id="copyrightYear">2026</span> Grupo Messiah</strong>
+      <span>Todos os direitos reservados.</span>
+      <span>CNPJ 65.997.661/0001-89</span>
+    </footer>
+  </div>
 </aside>
 <div class="desk"><dialog class="team" id="team"><div class="teamhead"><h2>Acessos da equipe</h2><button id="dismiss" aria-label="Fechar">×</button></div><ul id="members"></ul>
 <form id="newMember"><h3>Cadastrar pessoa</h3><label>Nome<input name="name" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Senha individual<input name="password" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="Pelo menos 10 caracteres" required></label><button class="b p">Criar acesso</button></form><p role="status" id="teamStatus"></p></dialog>
@@ -27,5 +48,5 @@
 
 <dialog id="entry" class="team"><form id="editor"></form></dialog>
 <script src="cycle-model.js"></script><script src="cycle.js"></script>
-<script src="canvas.js"></script><script src="app.js"></script><script src="team.js"></script>
+<script src="canvas.js"></script><script src="simulator.js"></script><script src="app.js"></script><script src="team.js"></script>
 </body></html>
