@@ -22,7 +22,7 @@ async function download() {
     document.querySelector("h1").textContent = "Exportar comunicação";
     document.querySelector('a[href="/"]').href = "/#comunicacao";
   }
-  const data = await exporter.fn(content.buildModel(plan.data,comm), title, true);
+  const data = await exporter.fn(content.buildModel(plan.data,comm,plan.modules,plan.agenda), title, true);
   const link = document.querySelector("#download");
   link.href = URL.createObjectURL(new Blob([data],{type:exporter.type}));
   link.download = (comm ? "comunicacao-" : "planejamento-")+plan.name.replace(/[^\p{L}\p{N}-]+/gu,"-")+"."+format;

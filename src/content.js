@@ -1,3 +1,4 @@
+const rights = require("../public/permissions.js");
 // Conteúdo do modelo de planejamento (perguntas, tabelas, áreas) e montagem do modelo de exportação.
 const Cycle = require("../public/cycle-model.js");
 const Communication = require("../public/communication-model.js");
@@ -41,26 +42,33 @@ AR.forEach((a, i) => (TB["ar" + i] = { t: a, c: AC, d: [["", "", "", "", ST[0]]]
 const rowsOf = (data, id) => (data.t && data.t[id]) || TB[id].d;
 
 // Converte os dados de um plano em seções tabulares usadas por todos os exportadores.
-function buildModel(data = {}, communicationOnly = false) {
-  if (communicationOnly) return Communication.model(data.communication);
+function buildModel(data = {}, communicationOnly = false, modules = null, confirmed) {
+  const allowed = key=>rights.level(modules,key)>0;
+  data=rights.visible(data,modules);
+  if (communicationOnly) return allowed("com")?Communication.model(data.communication):[];
   const f = (k) => (data.f && data.f[k]) || "";
   const m = [];
   // Preserve a exportação integral dos históricos enquanto ainda não foram editados no ciclo.
-  const historic = !data.cycleVersion && QA.some(q => f(q[2]));
+  const historic = !modules && !data.cycleVersion && QA.some(q => f(q[2]));
   if (historic) {
     m.push({ t: "Diagnóstico", h: ["Bloco", "Pergunta", "Resposta"], r: QA.map(q => [q[0], q[1], f(q[2])]) });
   } else {
     const fields = Cycle.focus.flatMap(([, ...keys]) => keys);
     const leader = Cycle.leadership.flatMap(([group,qs]) => qs.map(([key,q]) => [group,q,f(key)]));
-    if (f("inicio") || leader.some(r => r[2])) m.push({ t:"Trilha do líder", h:["Tema","Pergunta","Resposta"],
+    if ((modules && allowed("lead")) || f("inicio") || leader.some(r => r[2])) m.push({ t:"Trilha do líder", h:["Tema","Pergunta","Resposta"],
       r:[["Ciclo","Início",Cycle.dateLabel(f("inicio"))],...leader] });
-    m.push({ t: "Diagnóstico", h: ["Pergunta", "Resposta"], r: Cycle.focus.map(([q,k,other]) =>
+    m.push({ t: "Diagnóstico", h: ["Pergunta", "Resposta"], r: Cycle.focus.filter(([,key])=>allowed(key==="contradicao"?"lt":rights.field("f",key))).map(([q,k,other]) =>
       [q, other ? "Forças: "+f(k)+" • Desafios: "+f(other) : Cycle.focusValue(data,k) || ""]) });
-    const extra = QA.filter(q => !fields.includes(q[2]) && f(q[2]));
+    const extra = QA.filter(q => !fields.includes(q[2]) && f(q[2]) && (!modules || rights.field("f",q[2])==="dx"));
+    if(modules && allowed("oc")){
+      const finance=QA.slice(18,22).filter(q=>f(q[2])).map(([,q,k])=>[q,f(k)]);
+      if(finance.length)m.push({t:"Finanças e patrimônio",h:["Pergunta","Resposta"],r:finance});
+    }
     if (extra.length) m.push({ t:"Diagnóstico complementar", h:["Bloco","Pergunta","Resposta"],r:extra.map(([g,q,k]) => [g,q,f(k)]) });
   }
   const actions = Cycle.inventory(data,AR);
-  const agenda = actions.filter(({row}) => Cycle.ready(row)).sort(Cycle.byDate);
+  const agenda = (confirmed || actions.filter(({row}) => Cycle.ready(row))).slice().sort(Cycle.byDate);
+  if (modules && allowed("cr") && f("inicio"))m.push({t:"Período do ciclo",h:["Início"],r:[[Cycle.dateLabel(f("inicio"))]]});
   if (agenda.length) m.push({t:"Calendário", h:["Prazo","Atividade","Responsável","Resultado"],
     r:agenda.map(({row:r}) => [Cycle.dateLabel(r[2]),r[0],r[1],r[6]])});
   if (actions.length) {
@@ -82,8 +90,16 @@ function buildModel(data = {}, communicationOnly = false) {
     rs.forEach((r) => pa.push([a, f("n" + i), ...AC.map((_,j)=>j===2?Cycle.dateLabel(r[j]):r[j] || "")]));
   });
   m.push({ t: "Plano de ações por área", h: ["Área", "Necessidade"].concat(AC), r: pa });
-  if (data.communication && Object.keys(data.communication).length) m.push(...Communication.model(data.communication));
-  return m;
+  if ((modules && allowed("com")) || (data.communication && Object.keys(data.communication).length)) m.push(...Communication.model(data.communication));
+  if(!modules) return m;
+  const owners={
+    "Diagnóstico":"dx","Diagnóstico complementar":"dx","Trilha do líder":"lead",
+    "Período do ciclo":"cr","Calendário":"cr","Cronograma":"cr","Inventário":"inv","Revisões de atividades":"inv",
+    "Missão, visão e valores":"mvv","SWOT":"sw","Objetivos e metas":"ob","Leitura do diagnóstico":"lt",
+    "Orçamento":"oc","Finanças e patrimônio":"oc","Plano de ações por área":"inv"
+  };
+  return m.filter(s=>s.cmWidths?allowed("com") : allowed(owners[s.t]) ||
+    (s.t==="Plano de ações por área" && allowed("com") && s.r.length));
 }
 
 module.exports = { ST, AC, G, QA, NAV, AR, TB, buildModel };

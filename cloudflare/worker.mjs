@@ -1,3 +1,4 @@
+import plans from "../src/plan-service.js";
 import schema from "../src/content.js";
 
 const json = (value, status = 200, headers = {}) => Response.json(value, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -17,8 +18,7 @@ const tables = [
   "CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY,count INTEGER NOT NULL,expires INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS attempt_expiry ON attempts(expires)",
   `CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,data TEXT NOT NULL DEFAULT '{"f":{},"t":{}}',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
-  "CREATE TABLE IF NOT EXISTS plan_access(plan_id INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(plan_id,user_id))",
-  "CREATE INDEX IF NOT EXISTS plan_access_by_user ON plan_access(user_id,plan_id)"
+  ...plans.tables
 ];
 let ready = false;
 async function rateLimit(db, request) {
@@ -75,7 +75,6 @@ async function account(db, env, path, body) {
   if (!user) return error("Conta já cadastrada ou primeiro acesso concluído.",409);
   return first ? session(db,user.id,salt) : json(user,201);
 }
-const decodePlan = p => ({...p, data:JSON.parse(p.data)});
 function asset(env, request, pathname) {
   const url = new URL(request.url);
   url.pathname = pathname;
@@ -101,7 +100,7 @@ async function dispatch(request, env) {
   if (!user && !login) return path.startsWith("/api/") ? error("Entre para continuar.",401) : Response.redirect(origin + "/login",302);
   if (login && await rateLimit(db,request)) return error("Muitas tentativas. Aguarde 10 minutos.",429);
   let body = {};
-  if (["POST","PUT"].includes(method) && path !== "/api/logout") {
+  if (["POST","PUT"].includes(method) && path !== "/api/logout" && !/^\/api\/plans\/\d+\/imports$/.test(path)) {
     try { body = await request.json(); } catch { return error("JSON inválido.",400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return error("Dados inválidos.",400);
   }
@@ -138,55 +137,12 @@ async function dispatch(request, env) {
     return deleted.results.length ? new Response(null,{status:204}) : error("Usuário não encontrado.",404);
   }
   if (path === "/api/schema" && method === "GET") return json(schema);
-  const accessRoute = path.match(/^\/api\/plans\/(\d+)\/access(?:\/(\d+))?$/);
-  if (accessRoute) {
-    if (!user.admin) return error("Acesso restrito.",403);
-    const [,id,member] = accessRoute;
-    if (!member && method === "GET") {
-      if (!await db.prepare("SELECT 1 FROM plans WHERE id=?").bind(id).first()) return error("Plano não encontrado.",404);
-      return json((await db.prepare("SELECT u.id,u.name,u.email,a.user_id IS NOT NULL AS allowed FROM users u LEFT JOIN plan_access a ON a.user_id=u.id AND a.plan_id=? WHERE u.admin=0 ORDER BY u.name,u.id").bind(id).all()).results);
-    }
-    if (member && method === "PUT") {
-      if (typeof body.allowed !== "boolean") return error("Permissão inválida.",400);
-      const target = await db.prepare("SELECT 1 FROM plans p JOIN users u ON u.id=? AND u.admin=0 WHERE p.id=?").bind(member,id).first();
-      if (!target) return error("Plano ou pessoa não encontrado.",404);
-      if (body.allowed) await db.prepare("INSERT INTO plan_access(plan_id,user_id) VALUES(?,?) ON CONFLICT(plan_id,user_id) DO NOTHING").bind(id,member).run();
-      else await db.prepare("DELETE FROM plan_access WHERE plan_id=? AND user_id=?").bind(id,member).run();
-      return new Response(null,{status:204});
-    }
-    return error("Método não permitido.",405);
-  }
-  const maySee = "(? = 1 OR EXISTS (SELECT 1 FROM plan_access WHERE plan_id=plans.id AND user_id=?))";
-  const scope = [Number(Boolean(user?.admin)), user?.id ?? 0];
-  if (path === "/api/plans") {
-    if (method === "GET") return json((await db.prepare("SELECT id,name,updated_at FROM plans WHERE " + maySee + " ORDER BY updated_at DESC,id DESC").bind(...scope).all()).results);
-    if (method === "POST" && !user.admin) return error("Só o administrador pode criar planos.",403);
-    if (method === "POST") return json(decodePlan(await db.prepare("INSERT INTO plans(name) VALUES(?) RETURNING *").bind(String(body.name || "").trim() || "Novo plano").first()),201);
-  }
-  const planRoute = path.match(/^\/api\/plans\/(\d+)(?:\/export\/(xlsx|docx|pptx|pdf))?$/);
-  if (planRoute) {
-    const [,id,format] = planRoute;
-    if (format && method === "GET") {
-      const permitted = await db.prepare("SELECT 1 FROM plans WHERE id=? AND " + maySee).bind(id,...scope).first();
-      return permitted ? asset(env,request,"/export.html") : error("Plano não encontrado.",404);
-    }
-    if (!format && method === "PUT") {
-      if (body.name !== undefined && !user.admin) return error("Só o administrador pode renomear planos.",403);
-      if (body.data !== undefined && (!body.data || typeof body.data !== "object")) return error("Dados inválidos.",400);
-      const previous = JSON.stringify(body.previousData) ?? null;
-      const updated = await db.prepare("UPDATE plans SET name=COALESCE(?,name), data=COALESCE(?,data),updated_at=CURRENT_TIMESTAMP WHERE id=? AND (? IS NULL OR data=?) AND " + maySee + " RETURNING *")
-        .bind(String(body.name || "").trim() || null,JSON.stringify(body.data) ?? null,id,previous,previous,...scope).first();
-      if (updated) return json(decodePlan(updated));
-    }
-    const plan = await db.prepare("SELECT * FROM plans WHERE id=? AND " + maySee).bind(id,...scope).first();
-    if (!plan) return error("Plano não encontrado.",404);
-    if (!format && method === "GET") return json(decodePlan(plan));
-    if (!format && method === "PUT") return error("Outra pessoa atualizou este plano.",409);
-    if (!format && method === "DELETE") {
-      if (!user.admin) return error("Só o administrador pode excluir planos.",403);
-      await db.prepare("DELETE FROM plans WHERE id=?").bind(id).run();
-      return new Response(null,{status:204});
-    }
+  if(path==="/api/plans" || path.startsWith("/api/plans/")){
+    const comm = new URL(request.url).searchParams.get("secao")==="comunicacao";
+    const result = await plans.handle(db,user,method,path,body,comm,request);
+    if(result.format) return asset(env,request,"/export.html");
+    if(result.status===204) return new Response(null,{status:204});
+    return json(result.value,result.status || 200);
   }
   if (path.startsWith("/api/")) return error("Rota não encontrada.",404);
   return asset(env,request,path === "/" ? "/index.html" : path);

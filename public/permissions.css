@@ -1,0 +1,43 @@
+#team {width:min(560px,94vw)}
+#members {max-height:32dvh}
+#members li button {font-size:13px;padding:6px 10px;margin:6px 6px 0 0}
+#members .memberPermissions {color:white;background:#1b442e;border-color:#1b442e}
+#planAccessDialog {width:min(635px,95vw);padding:22px 24px;max-height:94dvh;overflow:auto}
+#planAccessName {margin:6px 0 10px;color:#29633e;font-weight:700;overflow-wrap:anywhere}
+#planAccessDialog .hint {margin-bottom:12px;font-size:13px}
+#planAccessDialog .who {display:flex;gap:15px;align-items:center;font-size:14px;margin:0}
+#planAccessDialog select {appearance:auto;padding:9px 10px;border:1px solid #ccd9cd;border-radius:8px;background:white;color:var(--ink);font-size:14px;min-width:0}
+#accessPerson {flex:1;max-width:100%;text-overflow:ellipsis}
+#planAccessDialog .batch,.accessActions {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 0;font-size:13px}
+.batch b,.accessActions small {margin-right:auto}
+.batch button {font-size:12px;padding:6px 9px;border-color:#c3d5c4;background:#f6f9f5;color:#244833}
+#planAccessMembers {max-height:clamp(155px,calc(92dvh - 400px),540px);overflow-y:auto;overscroll-behavior:contain;border-block:1px solid var(--ln);scrollbar-color:#bbcaba transparent}
+#planAccessMembers label {display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:10px 8px 10px 0;font-size:14px}
+#planAccessMembers label+label {border-top:1px solid #edf2ee}
+#planAccessMembers label span {min-width:0}
+#planAccessMembers small {display:block;font-size:12px;color:#596a60;font-weight:400;line-height:1.45;margin-top:2px}
+#planAccessMembers select {flex:0 0 135px;font-size:13px}
+#planAccessMembers select[data-value="1"] {background:#edf5ff;border-color:#cbdfef;color:#29567f}
+#planAccessMembers select[data-value="2"] {background:#e5f6e0;border-color:#bfdcb6;color:#235d2b}
+#savePermissions {background:#183d2b;color:white;font-size:14px;padding:10px 16px}
+#savePermissions:disabled {opacity:.5;cursor:default}
+#accessSummary,#planAccessStatus {font-size:13px;color:#265536}
+#planAccessStatus {margin:0;font-weight:650}
+#planMenu .pop {min-width:214px;z-index:9}
+#importData {border-top:1px solid var(--ln);border-radius:0;padding-block:10px}
+#importData small {display:block;color:var(--mut);font-size:12px;margin-top:3px}
+#importStatus:not(:empty) {font-size:14px;color:#204f31;padding:12px 16px;background:#e5f4df;border-radius:10px;margin:0 0 16px;overflow-wrap:anywhere}
+#importStatus[data-error]:not(:empty) {background:#fff1e6;color:#8a3914}
+#importStatus:empty {display:none}
+#readOnly {font-size:12px;background:#e6edef;border-radius:14px;padding:6px 10px;color:#314e5a}
+#main :is(input,textarea,select):disabled,#editor :disabled {opacity:1;color:#3c5343;-webkit-text-fill-color:#3c5343;background:#f4f7f4;cursor:default}
+#main button.activity:disabled {opacity:1;cursor:default}
+@media(max-width:540px){
+  #planAccessDialog {padding:16px}
+  #planAccessDialog .batch b {width:100%}
+  #planAccessDialog .who {gap:8px}
+  #planAccessMembers select {flex-basis:115px;padding:8px 4px}
+  #planAccessMembers label {font-size:13px;padding-right:0}
+  .accessActions #savePermissions {padding:9px 11px;font-size:13px}
+  #accessSummary {font-size:12px}
+}

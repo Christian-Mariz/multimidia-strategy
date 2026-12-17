@@ -40,35 +40,88 @@ const V = {
   sw: () => hd("Análise SWOT", "Itens curtos e específicos, de preferência com números.") +
     `<div class="g2">${[["sf", "Forças"], ["sw", "Fraquezas"], ["so", "Oportunidades"], ["st", "Ameaças"]].map(([k, l]) => `<div><label>${l}</label>${ta("f|" + k, S.f[k], 7)}</div>`).join("")}</div>`,
   lt: () => hd("Leitura do diagnóstico", "Antes de definir metas, anote a conclusão de cada verificação.") + tbl("lt"),
-  oc: () => hd("Orçamento", "Compare as despesas fixas e a dívida com o faturamento para ver a folga real.") + tbl("oc", 1),
+  oc: () => hd("Orçamento", "Compare as despesas fixas e a dívida com o faturamento para ver a folga real.") + tbl("oc", 1) +
+    (!canView("dx") ? SC.QA.slice(18,22).map(([,q,k])=>answer(k,q)).join("") : ""),
 };
 
-function prog() {
-  const n = Cycle.answered(S);
-  $("#pb").style.width = (n / Cycle.focus.length) * 100 + "%";
-  $("#pt").textContent = "Diagnóstico · " + n + " de " + Cycle.focus.length;
-  if ($("#countDx")) $("#countDx").textContent = n+" de "+Cycle.focus.length;
+const canView = key=>PlanPermissions.level(plan?.modules,key)>0;
+const canEdit = key=>PlanPermissions.level(plan?.modules,key)===2;
+const canAnswer = key=>canView(key==="contradicao"?"lt":PlanPermissions.field("f",key));
+function applyPermissions(root){
+  if(!plan?.modules)return;
+  for(const b of root.querySelectorAll("[data-n]")) b.hidden=!canView(b.dataset.n);
+  for(const el of root.querySelectorAll("[data-k]")){
+    const [section,key]=el.dataset.k.split("|");
+    if(!canEdit(PlanPermissions.field(section,key))) {
+      if(el.tagName==="TEXTAREA")el.readOnly=true;else el.disabled=true;
+    }
+  }
+  for(const b of root.querySelectorAll("[data-add],[data-del]")){
+    b.hidden=!canEdit(PlanPermissions.field("t",(b.dataset.add||b.dataset.del).split("|")[0]));
+  }
+  for(const b of root.querySelectorAll("[data-period]")){
+    b.hidden=!canView("cr") || (!canEdit("cr") && cur==="cr");
+    b.disabled=!canEdit("cr");
+  }
+  for(const b of root.querySelectorAll("[data-goal],[data-action]")){
+    const isGoal=b.dataset.goal!=null, key=isGoal?"ob":"inv";
+    if(!canEdit(key)){
+      if((isGoal?b.dataset.goal:b.dataset.action)==="new") b.hidden=true;
+      else if(!canView(key)) b.disabled=true;
+    }
+  }
+  if(!canEdit("com")){
+    for(const el of root.querySelectorAll("[data-cm-key],#cmFile"))el.disabled=true;
+    for(const el of root.querySelectorAll("[data-cm]:not([data-cm=expand]):not([data-cm=download])"))el.hidden=true;
+  }
+  if(!canEdit("sim")){
+    for(const el of root.querySelectorAll("[data-sim-edit],[data-reset-sim],[data-adjust]"))el.hidden=true;
+  }
+}
+function availableNav(){
+  let pending="";
+  return SC.NAV.flatMap(([k,l])=>{
+    pending={home:"Planejamento",inv:"Plano estratégico",mvv:"Complementos"}[k]||pending;
+    if(!canView(k))return [];
+    const section=pending;pending="";
+    return [[k,l,section]];
+  });
+}
+function prog(){
+  $(".progress").hidden=!canView("dx");
+  if(!canView("dx")) return;
+  const questions=Cycle.focus.filter(([,k])=>canAnswer(k));
+  const n=questions.filter(([, ...keys])=>keys.every(k=>Cycle.filled(Cycle.focusValue(S,k)))).length;
+  $("#pb").style.width=(n/questions.length)*100+"%";
+  $("#pt").textContent="Diagnóstico · "+n+" de "+questions.length;
+  if($("#countDx"))$("#countDx").textContent=n+" de "+questions.length;
 }
 function render() {
-  $("#nav").innerHTML = SC.NAV.map(([k,l]) => {
-    const section = {home:"Planejamento", inv:"Plano estratégico", mvv:"Complementos"}[k];
+  const nav=availableNav();
+  if(!canView(cur)){
+    cur=nav[0][0];
+    history.replaceState(null,"",location.pathname+location.search+(viewHash[cur]||""));
+  }
+  $("#readOnly").hidden=cur==="home" || canEdit(cur);
+  $("#nav").innerHTML = nav.map(([k,l,section]) => {
     return (section ? "<small>"+section+"</small>" : "") +
       `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}"${k === 'canvas' ? ' aria-haspopup="dialog"' : ''}>${icon(k)}${esc(l)}</button>`;
   }).join("");
   $("#exportMenu summary").textContent = cur === "sim" ? "Exportar simulação" : cur === "com" ? "Exportar comunicação" : "Exportar";
   $("#main").dataset.view=cur;
   $("#main").innerHTML = V[cur]();
+  applyPermissions($("#main"));
   document.querySelectorAll("[data-f]").forEach(a => a.href = cur === "sim" ? "#simulador" : exportURL(a.dataset.f));
   prog();
 }
 let pendingSave = Promise.resolve();
 function persist(target, snapshot) {
   pendingSave = pendingSave.catch(() => {}).then(async () => {
-    await api("/plans/" + target.id, { method: "PUT", body: JSON.stringify({data: snapshot, previousData: target.data}) });
-    target.data = snapshot;
+    const saved = await api("/plans/" + target.id, { method: "PUT", body: JSON.stringify({data: snapshot, previousData: target.data}) });
+    target.data = saved.data;
     if (target === plan && JSON.stringify(S) === JSON.stringify(snapshot)) $("#st").textContent = "Salvo";
   }).catch(error => {
-    $("#st").textContent = error.message === "404" ? "Sem acesso: copie suas alterações e atualize a página." : error.message === "409" ? "Conflito: copie suas alterações e reabra o plano." : "Erro ao salvar";
+    $("#st").textContent = ["403","404"].includes(error.message) ? "Sem acesso: copie suas alterações e atualize a página." : error.message === "409" ? "Conflito: copie suas alterações e reabra o plano." : "Erro ao salvar";
     throw error;
   });
   return pendingSave;
@@ -97,7 +150,7 @@ async function listPlans(sel) {
   if (sel) $("#plans").value = sel;
 }
 async function open(id) {
-  if (timer) await flush();
+  await flush();
   if (!id) return;
   plan = await api("/plans/" + id);
   Simulator.select("plan");
@@ -112,6 +165,7 @@ async function open(id) {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
+  if (d.n && !canView(d.n)) return;
   if (d.n === "canvas") { setMenu(false); openCanvas(); return; }
   if (d.n) {
     resetFilters(); cur = d.n;
@@ -129,6 +183,7 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.k; if (!k) return;
   const p = k.split("|");
+  if (!canEdit(PlanPermissions.field(p[0],p[1])))return;
   if (p[0] === "f") S.f[p[1]] = e.target.value;
   else R(p[1])[+p[2]][+p[3]] = e.target.value;
   prog();
@@ -144,6 +199,9 @@ function updatePlanControls() {
   $("#ren").hidden = $("#del").hidden = !manage || !plan;
   $("#planAccess").hidden = !restrictPlans || !isAdmin || !plan;
   $("#plans").disabled = !plan;
+  $("#importData").hidden = !plan || !isAdmin;
+  $("#importStatus").textContent="";
+  if(!plan) $("#readOnly").hidden=true;
   $("#planMenu").hidden = !manage;
   $("#exportMenu").hidden = !plan;
   document.querySelectorAll("[data-f]").forEach(a => a.hidden = !plan);

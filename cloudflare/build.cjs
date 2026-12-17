@@ -22,13 +22,16 @@ esbuild.buildSync({
   globalName:"SimFormats", outfile:path.join(out,"sim-formats.js")
 });
 
+const importWorker = require("../src/import-build.cjs")();
+fs.writeFileSync(path.join(out,"import-worker.js"),importWorker);
+
 // Impede que o navegador combine a interface nova com arquivos antigos.
 const hash = require("node:crypto").createHash("sha256");
 for (const name of fs.readdirSync("public").sort()) {
   const file = path.join("public",name);
   if (fs.statSync(file).isFile()) hash.update(name).update(fs.readFileSync(file));
 }
-const version = hash.digest("hex").slice(0,12);
+const version = hash.update(importWorker).digest("hex").slice(0,12);
 for (const name of ["index.html","login.html"]) {
   const file = path.join(out,name);
   const html = fs.readFileSync(file,"utf8").replace(

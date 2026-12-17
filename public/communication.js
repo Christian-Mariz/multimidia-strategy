@@ -135,6 +135,7 @@ const CommunicationPanel = (function(){
     for(const el of document.querySelectorAll("[data-cm-count]")) el.textContent=counts[el.dataset.cmCount];
   }
   function update(next) {
+    if(!canEdit("com"))return;
     S.communication=next;
     refresh();
     save("com");
@@ -143,6 +144,7 @@ const CommunicationPanel = (function(){
     section=id;
     for(const button of document.querySelectorAll("[data-cm-tab]")) button.setAttribute("aria-pressed",String(button.dataset.cmTab===section));
     $("#cmPage").innerHTML=page();
+    applyPermissions($("#cmPage"));
     $("#cmMessage").textContent="";
   }
   function backup() {

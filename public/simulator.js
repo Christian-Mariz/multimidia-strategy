@@ -68,7 +68,8 @@ const Simulator=(()=>{
   }
   function key(){
     if(userId==null || !plan?.id)throw Error("Abra um plano antes de simular.");
-    return `messiah.simulador.v1.${userId}.${plan.id}.${scenario}`;
+    const suffix=plan.modules && !plan.modules.ob?".isolado":"";
+    return `messiah.simulador.v1.${userId}.${plan.id}.${scenario}${suffix}`;
   }
   function read(){
     const id=key();
@@ -301,6 +302,7 @@ if (typeof document!=="undefined") {
     const button=e.target.closest("button");
     if(!button || cur!=="sim")return;
     const d=button.dataset;
+    if(d.milestone==null && !canEdit("sim"))return;
     if(d.resetSim!=null){Simulator.reset();return;}
     if(d.simEdit!=null){editSimulation(d.simEdit);return;}
     let focusSelector,message;

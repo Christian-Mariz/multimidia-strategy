@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planejamento Estratégico · Messiah Multimídia</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="cycle.css"><link rel="stylesheet" href="simulator.css">
-<link rel="stylesheet" href="communication.css"></head>
+<link rel="stylesheet" href="communication.css"><link rel="stylesheet" href="permissions.css"></head>
 <body>
 <aside class="rail" aria-label="Menu do planejamento">
   <div class="railhead">
@@ -35,20 +35,29 @@
 <form id="newMember"><h3>Cadastrar pessoa</h3><label>Nome<input name="name" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Senha individual<input name="password" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="Pelo menos 10 caracteres" required></label><button class="b p">Criar acesso</button></form><p role="status" id="teamStatus"></p></dialog>
 <div class="tools"><div class="plan-tools"><label for="plans">Planejamento</label><select id="plans"></select>
   <details id="planMenu"><summary>Gerenciar</summary><div class="pop">
-    <button id="new">Novo</button><button id="ren">Renomear</button><button id="del">Excluir</button><button id="planAccess" hidden>Acessos do plano</button></div></details></div>
-  <div class="file-tools"><span id="st" role="status"></span><details id="exportMenu"><summary>Exportar</summary><div class="pop"><a data-f="xlsx">Excel</a><a data-f="pptx">PowerPoint</a><a data-f="pdf">PDF</a><a data-f="docx">Word</a></div></details></div>
+    <button id="new">Novo</button><button id="ren">Renomear</button><button id="del">Excluir</button><button id="planAccess" hidden>Acessos do plano</button>
+    <button id="importData" hidden>Importar dados<small>CSV, Excel ou PDF · até 10 MB</small></button></div></details></div>
+  <div class="file-tools"><span id="readOnly" hidden>Somente leitura</span><span id="st" role="status"></span><details id="exportMenu"><summary>Exportar</summary><div class="pop"><a data-f="xlsx">Excel</a><a data-f="pptx">PowerPoint</a><a data-f="pdf">PDF</a><a data-f="docx">Word</a></div></details></div>
 </div>
-<dialog class="team" id="planAccessDialog">
-  <div class="teamhead"><h2>Acessos do plano</h2><button id="closePlanAccess" aria-label="Fechar">×</button></div>
+<input type="file" id="dataFile" accept=".csv,.xls,.xlsx,.pdf" hidden>
+<p role="status" id="importStatus"></p>
+<dialog class="team" id="planAccessDialog" aria-labelledby="accessTitle">
+  <div class="teamhead"><h2 id="accessTitle">Acessos do plano</h2><button id="closePlanAccess" aria-label="Fechar">×</button></div>
   <p id="planAccessName"></p>
-  <p class="hint">Quem recebe acesso pode abrir, editar e exportar este plano. Só o administrador pode renomear, excluir ou alterar acessos.</p>
-  <ul id="planAccessMembers"></ul><p role="status" id="planAccessStatus"></p>
+  <p class="hint">Selecione uma pessoa e defina o acesso a cada módulo deste plano. Quem pode visualizar também pode exportar o conteúdo liberado.</p>
+  <label class="who">Integrante<select id="accessPerson"></select></label>
+  <div id="accessEditor" hidden>
+    <div class="batch"><b>Todos os módulos</b><button data-level="0">Bloquear</button><button data-level="1">Visualizar</button><button data-level="2">Editar</button></div>
+    <div id="planAccessMembers"></div>
+    <div class="accessActions"><small id="accessSummary"></small><button class="primary" id="savePermissions">Salvar acessos</button></div>
+  </div><p role="status" id="planAccessStatus"></p>
 </dialog>
 <main id="main" tabindex="-1"></main></div>
 <dialog id="canvas"><div class="canvasHead"><div><small id="canvasPlan"></small><h2>Canvas estratégico</h2></div><div class="zoom"><button id="minus" aria-label="Diminuir zoom">−</button><output id="scale"></output><button id="plus" aria-label="Aumentar zoom">+</button><button id="fit">Ajustar à tela</button><button id="canvasPDF">PDF</button><button id="closeCanvas" aria-label="Fechar quadro">×</button></div></div><div id="viewport"><div id="extent"><div id="cards"></div></div></div></dialog>
 
 <dialog id="entry" class="team"><form id="editor"></form></dialog>
-<script src="cycle-model.js"></script><script src="cycle.js"></script>
+<script src="permissions.js"></script><script src="cycle-model.js"></script><script src="cycle.js"></script>
 <script src="communication-model.js"></script><script src="communication.js"></script>
 <script src="canvas.js"></script><script src="simulator.js"></script><script src="app.js"></script><script src="team.js"></script>
+<script src="import.js"></script>
 </body></html>

@@ -105,11 +105,11 @@ function diagnosisView() {
   const keys = new Set(Cycle.focus.flatMap(q=>q.slice(1)));
   return titleRow("Diagnóstico inicial",`<span id="countDx" class="chip"></span>`)+
     '<p class="hint">Se faltar um dado, registre quem vai apurá-lo e até quando. O tempo semanal também aparece na Trilha do líder.</p>'+
-    Cycle.focus.map(([q,k,other],i)=>`<section class="question">${other?
+    Cycle.focus.filter(([,k])=>canAnswer(k)).map(([q,k,other],i)=>`<section class="question">${other?
       `<strong>${i+1}. ${esc(q)}</strong><div class="g2">${answer(k,"Pontos fortes")}${answer(other,"Desafios")}</div>` :
       answer(k,(i+1)+". "+q)}</section>`).join("")+
     '<details class="lesson"><summary>Diagnóstico completo e histórico</summary><p class="hint">As demais perguntas e suas respostas anteriores continuam aqui.</p>'+
-    SC.QA.filter(q=>!keys.has(q[2])).map(([,q,k])=>answer(k,q)).join("")+'</details>'+
+    SC.QA.filter(q=>!keys.has(q[2]) && canAnswer(q[2])).map(([,q,k])=>answer(k,q)).join("")+'</details>'+
     navButton("path","Ver caminho do discipulado","primary");
 }
 function goalsView() {
@@ -140,7 +140,7 @@ function options(list,selected,placeholder) {
   return values.map(s=>`<option value="${esc(s)}"${s===selected?" selected":""}>${esc(s||placeholder)}</option>`).join("");
 }
 function activityLine({row:r,i,index,area},calendar=false) {
-  const d = r[9] || "Em análise";
+  const d = r[9] || (calendar ? "Confirmada" : "Em análise");
   return `<button class="activity" data-action="${i}:${index}">
     <span><b>${esc(r[0]||"Atividade a definir")}</b><small>${esc(area)} · ${esc(r[5]||"Sem etapa")}</small></span>
     <span>${esc(r[1]||"Sem responsável")}<small>${esc(Cycle.dateLabel(r[2])||"Sem prazo")}</small></span>
@@ -163,7 +163,7 @@ function inventoryView() {
   const review = items.filter(a=>Cycle.active(a.row)&&!Cycle.ready(a.row));
   return titleRow("Inventário de atividades",plusButton("Nova atividade","action"))+
     '<p class="hint">Comece pelo que a igreja já faz. Abra uma atividade para decidir se deve manter, remodelar, pausar ou encerrar.</p>'+
-    loadAlert(items)+discussion()+
+    loadAlert(items)+(canView("dx")?discussion():"")+
     `<div class="filters">${icon("filter")}<select data-filter="decision" aria-label="Filtrar decisão">${options(Cycle.decisions,filterDecision,"Todas as decisões")}</select>
     <select data-filter="stage" aria-label="Filtrar etapa">${options([...Cycle.stages,Cycle.support],filterStage,"Todas as etapas")}</select>
     <small>${matches.length} de ${items.length}</small></div>
@@ -177,6 +177,7 @@ function areaView() {
   return hd("Plano por área","As atividades são as mesmas do inventário. Planeje até duas ações simultâneas por área, conforme a disponibilidade da equipe.")+
     loadAlert(items)+SC.AR.map((area,i)=>{
       const id="ar"+i, entries=items.filter(a=>a.i===i);
+      if(i===7 && !canView("com"))return "";
       if (i===13 && !entries.length && !S.f.n13) return "";
       const count=i===7?(S.t[id]||[]).filter(r=>r[0]).length:entries.length;
       return `<details data-o="${i}"${OP[i]?" open":""}><summary>${esc(area)}<small>${count} ${count===1?"ação":"ações"}</small></summary><label>Necessidade</label>${ta("f|n"+i,S.f["n"+i],2)}
@@ -186,7 +187,7 @@ function areaView() {
 }
 function calendarView() {
   const {start}=cycleInfo(), items=inventory(), pending=items.filter(a=>Cycle.active(a.row)&&!Cycle.ready(a.row));
-  const ready=items.filter(a=>Cycle.ready(a.row)).sort(Cycle.byDate);
+  const ready=(plan.agenda || items.filter(a=>Cycle.ready(a.row))).sort(Cycle.byDate);
   return titleRow("Calendário",`<button data-period class="soft">${icon("cr")}${start?"Editar início":"Definir início"}</button>`)+
     '<p class="hint">Aqui entram as atividades mantidas ou remodeladas com prazo, responsável, resultado e disponibilidade confirmados. Atividades concluídas ficam no inventário.</p>'+
     `<div class="milestones">${[[15,"Registrar o ponto de partida"],[60,"Conferir a delegação"],[90,"Avaliar com a equipe"]].map(([n,s])=>`<div><b>Dia ${n} ${start?"· "+Cycle.dateLabel(Cycle.day(start,n-1)):""}</b>${s}</div>`).join("")}</div>
@@ -316,8 +317,23 @@ document.addEventListener("change",e=>{
 document.addEventListener("click",e=>{
   const el=e.target.closest("button"); if(!el)return;
   const d=el.dataset;
-  if(d.goal!=null)editGoal(d.goal);
-  if(d.action!=null)editActivity(d.action,d.area,d.stage);
-  if(d.period!=null)showEditor("Período do ciclo",field("inicio","Primeiro dia",cycleInfo().start||today(),{type:"date",required:true,wide:true})+
+  if(d.goal!=null && canView("ob") && (d.goal!=="new" || canEdit("ob"))){
+    editGoal(d.goal);
+    if(!canEdit("ob"))readOnlyEditor("Detalhes da meta");
+  }
+  if(d.action!=null && canView("inv") && (d.action!=="new" || canEdit("inv"))){
+    editActivity(d.action,d.area,d.stage);
+    if(!canEdit("inv"))readOnlyEditor("Detalhes da atividade");
+  }
+  if(d.period!=null && canEdit("cr"))showEditor("Período do ciclo",field("inicio","Primeiro dia",cycleInfo().start||today(),{type:"date",required:true,wide:true})+
     '<p class="wide helper">O ciclo dura 90 dias. Alterar o início mantém os prazos definidos pela equipe.</p>',data=>{S.f.inicio=data.inicio;});
 });
+
+function readOnlyEditor(title){
+  const form=$("#editor");
+  form.querySelector("h2").textContent=title;
+  form.onsubmit=e=>e.preventDefault();
+  form.querySelector(".formEnd [data-close]").textContent="Fechar";
+  for(const el of form.querySelectorAll("input,select,textarea"))el.disabled=true;
+  for(const el of form.querySelectorAll("button:not([data-close])")){el.disabled=true;el.hidden=true;}
+}

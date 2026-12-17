@@ -13,6 +13,8 @@ function renderCanvas() {
   $("#cards").style.gridTemplateColumns = `repeat(${Math.max(1,Math.ceil(Math.sqrt(goals.length * 1.4)))}, 320px)`;
   $("#cards").innerHTML = goals.length ? goals.map(g => goalCard(g,true)).join("") :
     '<button class="empty add" data-goal="new">Criar a primeira prioridade</button>';
+  if(!goals.length && !canEdit("ob")) $("#cards").textContent="Nenhuma prioridade cadastrada.";
+  applyPermissions($("#cards"));
   sizeCanvas();
 }
 function openCanvas() {

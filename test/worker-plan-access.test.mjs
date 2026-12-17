@@ -85,6 +85,55 @@ test("Cloudflare: permissões por plano, revogação e preservação de dados", 
     await put(planPath,409,editor,{data:original,previousData:original});
     await put(planPath,403,editor,{name:"não permitido"});
     await request(planPath,403,{method:"DELETE",cookie:editor});
+
+    // Lê somente a projeção e não pode habilitar a própria conta por uma requisição direta.
+    await put(accessPath,400,admin,{allowed:true,modules:{com:3}});
+    await put(accessPath,400,admin,{allowed:true,modules:{invalid:2}});
+    const filled={f:{q2:"125",q18:"restrito",n7:"transmissão",m:"missão"},
+      t:{oc:[["receita","restrito"]],ar7:[["Avisos"]],ar0:[["Visita","Equipe","2026-05-01","restrito","Em andamento","Acolher","Acompanhamento","Não","Rotina","Manter","","restrito","sim"]]},
+      communication:{period:"2026"},custom:"restrito"};
+    await put(planPath,200,admin,{data:filled,previousData:changed});
+    await put(accessPath,204,admin,{allowed:true,modules:{dx:1,com:2}});
+    const readPlan=async cookie=>await (await get(planPath,200,cookie)).json();
+    const partial=await readPlan(editor);
+    assert.equal(partial.modules.dx,1);
+    assert.equal(partial.modules.oc,0);
+    assert.ok(!JSON.stringify(partial).includes("restrito"));
+    assert.deepEqual(partial.data,{f:{q2:"125",n7:"transmissão"},t:{ar7:[["Avisos"]]},communication:{period:"2026"}});
+    const current=partial.data;
+    await put(planPath,403,editor,{data:{...current,f:{...current.f,q2:"999"}},previousData:current});
+    await put(planPath,403,editor,{data:{...current,t:{...current.t,oc:[]}},previousData:current});
+    await put(planPath,403,editor,{data:{...current,custom:"segredo"},previousData:current});
+    await put(planPath,409,editor,{data:current,modules:{com:2}});
+    const evolved={...filled,f:{...filled.f,q18:"novo valor reservado"}};
+    await put(planPath,200,admin,{data:evolved,previousData:filled});
+    const updated={...current,communication:{period:"2026 · dezembro"}};
+    await put(planPath,200,editor,{data:updated,previousData:current});
+    assert.deepEqual((await readPlan(admin)).data,{...evolved,communication:updated.communication});
+    await put(planPath,409,editor,{data:current,previousData:current});
+    await put(accessPath,204,admin,{allowed:true,modules:{cr:1}});
+    const agenda=await readPlan(editor);
+    assert.deepEqual(agenda.data,{f:{},t:{}});
+    assert.equal(agenda.agenda[0].row[0],"Visita");
+    assert.ok(!JSON.stringify(agenda).includes("restrito"));
+    await get(planPath+"/export/pdf?secao=comunicacao",403,editor);
+    await put(planPath,403,editor,{data:agenda.data,previousData:agenda.data});
+    await put(planPath,403,editor,{data:updated,previousData:current});
+    const form=new FormData();
+    form.append("file",new Blob(["Nome;Total\nCoral;12"],{type:"text/csv"}),"eventos.csv");
+    form.append("records",JSON.stringify([{name:"CSV",rows:[["Nome","Total"],["Coral","12"]]}]));
+    const send=cookie=>worker.fetch(new Request("https://adrb.example"+planPath+"/imports",{
+      method:"POST",headers:{cookie},body:form
+    }),env);
+    assert.equal((await send(editor)).status,403);
+    assert.equal((await send(admin)).status,201);
+    assert.equal((await (await send(admin)).json()).duplicate,true);
+    assert.equal(connection.prepare("SELECT count(*) n FROM planning_imports").get().n,1);
+    assert.deepEqual((await readPlan(admin)).data,{...evolved,communication:updated.communication});
+    await put(accessPath,204,admin,{allowed:true,modules:{dx:0}});
+    await get(planPath,404,editor);
+    assert.equal(connection.prepare("SELECT count(*) n FROM plan_modules").get().n,0);
+    await put(planPath,200,admin,{data:changed});
     await put(accessPath,204,admin,{allowed:false});
     await get(planPath,404,editor);
     await get(planPath + "/export/pdf",404,editor);

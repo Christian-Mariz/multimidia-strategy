@@ -11,6 +11,15 @@ async function members() {
     detail.textContent = user.email + (user.admin ? " · Administrador" : "");
     item.append(user.name, detail);
     if (user.id !== current.id) {
+      if(!user.admin && plan && restrictPlans) {
+        const permissions=document.createElement("button");
+        permissions.type="button";
+        permissions.textContent="Permissões";
+        permissions.className="memberPermissions";
+        permissions.setAttribute("aria-label","Permissões de "+user.name);
+        permissions.onclick=()=>showPermissions(user.id);
+        item.append(permissions);
+      }
       const reset = document.createElement("button");
       reset.type = "button";
       reset.textContent = "Redefinir senha";
@@ -75,7 +84,7 @@ document.querySelector("#newMember").onsubmit = async event => {
     if (res.status === 401) return location.replace("/login");
     if (!res.ok) throw new Error((await res.json()).error);
     form.reset();
-    teamStatus.textContent = "Acesso criado.";
+    teamStatus.textContent = "Conta criada. Escolha o plano e defina as permissões da pessoa.";
     await members();
   } catch (err) { teamStatus.textContent = err.message || "Falha ao cadastrar."; }
 };
@@ -93,41 +102,75 @@ const planAccessDialog = document.querySelector("#planAccessDialog");
 const planAccessStatus = document.querySelector("#planAccessStatus");
 const planAccessMembers = document.querySelector("#planAccessMembers");
 document.querySelector("#closePlanAccess").onclick = () => planAccessDialog.close();
-document.querySelector("#planAccess").onclick = async () => {
-  if (!plan) return;
-  const id = plan.id;
-  document.querySelector("#planAccessName").textContent = plan.name;
-  planAccessMembers.replaceChildren();
-  planAccessStatus.textContent = "Carregando…";
+
+$("#planAccess").onclick=()=>showPermissions();
+async function showPermissions(member){
+  if (!plan || !isAdmin) return;
+  const id=plan.id, person=$("#accessPerson"), saveButton=$("#savePermissions");
+  const editor=$("#accessEditor");
+  const levels=["Sem acesso","Visualizar","Editar"];
+  $("#planAccessName").textContent=plan.name;
+  person.replaceChildren();
+  person.disabled=true;
+  editor.hidden=true;
+  planAccessStatus.textContent="Carregando…";
   planAccessDialog.showModal();
   try {
-    const people = await api(`/plans/${id}/access`);
-    if (!planAccessDialog.open || plan?.id !== id) return;
-    planAccessStatus.textContent = people.length ? "" : "Cadastre as pessoas pelo botão Equipe primeiro.";
-    for (const person of people) {
-      const li = document.createElement("li");
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = Boolean(person.allowed);
-      label.append(input, " " + person.name + " · " + person.email);
-      li.append(label);
-      planAccessMembers.append(li);
-      input.onchange = async () => {
-        const allowed = input.checked;
-        input.disabled = true;
-        try {
-          await api(`/plans/${id}/access/${person.id}`, {method:"PUT",body:JSON.stringify({allowed})});
-          planAccessStatus.textContent = allowed ? "Acesso concedido." : "Acesso removido.";
-        } catch {
-          input.checked = !allowed;
-          planAccessStatus.textContent = "Não foi possível alterar o acesso.";
-        } finally {
-          input.disabled = false;
-        }
-      };
+    const people=await api(`/plans/${id}/access`);
+    if (!planAccessDialog.open || plan?.id!==id) return;
+    if (!people.length){
+      planAccessStatus.textContent="Cadastre uma pessoa em Equipe para liberar o acesso.";
+      return;
     }
-  } catch {
-    planAccessStatus.textContent = "Falha ao carregar os acessos do plano.";
-  }
-};
+    let current, saved;
+    for (const p of people) person.add(new Option(`${p.name} · ${p.email}`,p.id));
+    if (member) person.value=String(member);
+    person.disabled=false;
+    editor.inert=false;
+    editor.hidden=false;
+    const controls=()=>Array.from(planAccessMembers.querySelectorAll("select"));
+    const values=()=>Object.fromEntries(controls().map(el=>[el.name,Number(el.value)]));
+    function refresh(){
+      const v=Object.values(values()), count=v.filter(Boolean).length;
+      $("#accessSummary").textContent=count ? `${count} de ${v.length} módulos liberados` : "Sem acesso ao plano";
+      for(const el of controls()) el.dataset.value=el.value;
+      saveButton.disabled=JSON.stringify(values())===saved;
+      planAccessStatus.textContent="";
+    }
+    function show(){
+      current=people.find(p=>String(p.id)===person.value);
+      const v=current.allowed ? current.modules || PlanPermissions.all(2) : PlanPermissions.all(0);
+      planAccessMembers.innerHTML=PlanPermissions.modules.map(([key,label,hint])=>`<label>
+        <span>${esc(label)}<small>${esc(hint)}</small></span>
+        <select name="${key}" aria-label="${esc(label)}">${levels.map((l,i)=>`<option value="${i}"${v[key]===i?" selected":""}>${l}</option>`).join("")}</select>
+      </label>`).join("");
+      saved=JSON.stringify(values());refresh();
+      planAccessMembers.scrollTop=0;
+    }
+    person.onchange=()=>{
+      if(!saveButton.disabled && !confirm("Descartar as alterações de acesso ainda não salvas?"))person.value=String(current.id);
+      else show();
+    };
+    planAccessMembers.onchange=refresh;
+    for(const button of editor.querySelectorAll("[data-level]")){
+      button.onclick=()=>{for(const el of controls())el.value=button.dataset.level;refresh();};
+    }
+    saveButton.onclick=async ()=>{
+      const modules=values(), allowed=Object.values(modules).some(Boolean);
+      if(!allowed && current.allowed && !confirm(`Remover o acesso de ${current.name} a este plano?`))return;
+      const target=current.id;
+      person.disabled=true;editor.inert=true;
+      planAccessStatus.textContent="Salvando…";
+      try{
+        await api(`/plans/${id}/access/${target}`,{method:"PUT",body:JSON.stringify({allowed,modules})});
+        current.allowed=allowed;current.modules=modules;saved=JSON.stringify(modules);
+        refresh();
+        planAccessStatus.textContent=allowed?`Acessos de ${current.name} salvos.`:"Acesso ao plano removido.";
+      } catch {
+        planAccessStatus.textContent="Não foi possível salvar. Confira o plano e tente novamente.";
+      } finally {person.disabled=false;editor.inert=false;}
+    };
+    show();
+  } catch {planAccessStatus.textContent="Falha ao carregar os acessos do plano.";}
+}
+

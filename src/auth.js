@@ -47,7 +47,7 @@ module.exports = function mountAuth(app, db, setupKey) {
   }
   const page = file => (_req, res) => res.sendFile(path.join(__dirname, "../public", file));
   app.get("/login", page("login.html"));
-  app.get("/api/access", (req, res) => res.json({ setup: !initialized(), user: req.user || null }));
+  app.get("/api/access", (req, res) => res.json({ planPermissions:true, setup: !initialized(), user: req.user || null }));
   app.post("/api/login", limit, async (req, res, next) => {
     try {
       const { email, password } = req.body || {};
