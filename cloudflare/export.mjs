@@ -16,10 +16,16 @@ async function download() {
     document.head.append(script);
   });
   const exporter = formats({XLSX:window.XLSX,PptxGenJS:window.PptxGenJS,PDFDocument:window.PDFDocument,D:window.docx})[format];
-  const data = await exporter.fn(content.buildModel(plan.data), "Planejamento Estratégico: "+plan.name, true);
+  const comm = new URLSearchParams(location.search).get("secao")==="comunicacao";
+  const title = (comm ? "Comunicação · " : "Planejamento Estratégico: ")+plan.name;
+  if (comm) {
+    document.querySelector("h1").textContent = "Exportar comunicação";
+    document.querySelector('a[href="/"]').href = "/#comunicacao";
+  }
+  const data = await exporter.fn(content.buildModel(plan.data,comm), title, true);
   const link = document.querySelector("#download");
   link.href = URL.createObjectURL(new Blob([data],{type:exporter.type}));
-  link.download = "planejamento-"+plan.name.replace(/[^\p{L}\p{N}-]+/gu,"-")+"."+format;
+  link.download = (comm ? "comunicacao-" : "planejamento-")+plan.name.replace(/[^\p{L}\p{N}-]+/gu,"-")+"."+format;
   link.hidden = false;
   document.querySelector("#status").textContent = "Arquivo pronto para baixar.";
   link.click();

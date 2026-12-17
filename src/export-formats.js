@@ -1,4 +1,5 @@
 const Cycle = require("../public/cycle-model.js");
+const communicationPDF = require("./communication-pdf.js");
 module.exports = function formats({ XLSX, PptxGenJS, PDFDocument, D }) {
   const DARK = "0B110D", GREEN = "18241B", LIME = "BCFF40", WHITE = "F5F5F5"; // identidade visual
 
@@ -72,10 +73,13 @@ module.exports = function formats({ XLSX, PptxGenJS, PDFDocument, D }) {
           line(r[4],x+14,y+265,11,28,"#193526");
         });
       }
-      doc.addPage();
-      doc.fillColor("#193526");
-      doc.font("Helvetica-Bold").fontSize(20).text(title).moveDown();
+      if (!model[0]?.cmWidths) {
+        doc.addPage();
+        doc.fillColor("#193526");
+        doc.font("Helvetica-Bold").fontSize(20).text(title).moveDown();
+      }
       model.forEach((s) => {
+        if(s.cmWidths) return communicationPDF(doc,s,title);
         doc.font("Helvetica-Bold").fontSize(15).fillColor(`#${GREEN}`).text(s.t).moveDown(0.3);
         s.r.forEach((r) => {
           r.forEach((c, j) => {

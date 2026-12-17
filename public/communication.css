@@ -1,0 +1,121 @@
+/* Parte III */
+#main[data-view=com]{background:none;border:0;padding:0;box-shadow:none;container-type:inline-size}
+.cm-banner{position:relative;isolation:isolate;overflow:hidden;color:#fff;border-radius:18px;padding:24px clamp(22px,3.4cqw,40px);background:linear-gradient(112deg,#11392f,#175343 68%,#39815f)}
+.cm-banner h1{font-size:clamp(32px,4.3cqw,50px);line-height:1.1;letter-spacing:-.045em;margin:9px 0 5px}
+.cm-banner p{color:#e1f4e5;font-size:16px;margin:0}
+.cm-flight{position:absolute;z-index:-1;height:100%;right:2%;top:0;max-width:46%}
+.cm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 24px}
+.cm-tabs button{background:white;border:1px solid var(--ln);padding:14px 12px;display:flex;align-items:center;gap:11px;border-radius:13px;color:var(--ink);font-size:15px;text-align:left;line-height:1.25;letter-spacing:-.02em}
+.cm-tabs button svg{color:#376347;width:21px;height:21px}
+.cm-tabs small{color:#566c5f;display:block;font-size:13px;font-weight:450;letter-spacing:0;margin-top:5px;font-variant-numeric:tabular-nums}
+.cm-tabs button:hover{border-color:#81b58c}
+.cm-tabs button[aria-pressed=true]{background:#e2f5d7;border-color:#609856;box-shadow:inset 0 0 0 .5px #609856}
+.cm-tabs button[aria-pressed=true] small{color:#315939}
+.cm-heading,.cm-actions,.cm-files summary,.cm-group summary,.cm-filters,.cm-card-head{display:flex;align-items:center;gap:10px}
+.cm-heading,.cm-actions,.cm-filters{flex-wrap:wrap}
+.cm-heading{justify-content:space-between;margin-bottom:10px}
+#cmHeading{margin:0;font-size:clamp(23px,2.8cqw,30px);outline:none}
+#main .cm-hint{margin:0 0 16px;color:#4d6658;max-width:86ch;font-size:15px}
+#main .cm-files{position:relative;padding:0;border:0;background:none;margin:0}
+.cm-actions .soft,.cm-actions .primary,.cm-files summary{font-size:14px;line-height:1.4;min-height:41px;padding:9px 13px}
+.cm-files summary{color:#234b35;background:#fff;border:1px solid #cbd9cc;border-radius:9px;list-style:none}
+.cm-files summary:hover{background:#eff7eb}
+.cm-files .pop{right:0;min-width:166px}
+.cm-files summary svg{width:15px;height:15px;margin:0}
+.cm-files .pop button{font-size:14px;min-height:40px}
+.cm-files .pop button:hover{background:#eff7eb}
+#main .cm-group,#main .cm-legacy,.cm-box,.cm-card{border:1px solid #d6e1d8;border-radius:14px;background:white}
+#main .cm-group{padding:0;margin:10px 0}
+.cm-group[open]{box-shadow:0 3px 10px #112e1b05}
+.cm-group summary{padding:16px 22px;list-style:none;gap:12px;font-size:17px;letter-spacing:-.02em}
+.cm-group summary::-webkit-details-marker,.cm-files summary::-webkit-details-marker{display:none}
+.cm-group summary:hover{background:#f5faf2;border-radius:14px}
+.cm-index{display:inline-grid;place-items:center;color:#40724a;background:#edf5eb;border-radius:9px;width:34px;height:34px;font-size:14px;font-weight:660;flex-shrink:0}
+.cm-group[open] .cm-index{color:#20442e;background:#c8f398}
+.cm-group summary span:nth-child(2){flex:1}
+.cm-group summary svg{transition:transform .18s;margin:0}
+.cm-group[open] summary svg{transform:rotate(180deg)}
+.cm-group summary small{font-size:14px;font-variant-numeric:tabular-nums}
+.cm-content{padding:0 24px 14px;overflow-wrap:anywhere}
+.cm-content dl{margin:0 0 6px}
+.cm-content dl div{display:grid;grid-template-columns:minmax(158px,26%) 1fr;gap:12px;font-size:15px;padding:12px 0;border-top:1px solid #e6eee5}
+.cm-content dt{font-weight:620;color:#254f3b}
+.cm-content dd{margin:0;color:#354b40}
+.cm-content dd:only-child{grid-column:1/-1}
+.cm-content textarea{display:block;margin-top:7px;font-size:16px;font-weight:400;line-height:1.55;resize:vertical}
+.cm-content .link:hover{text-decoration:underline}
+.cm-case{background:#f2f7ef;padding:16px;border-radius:10px;margin:10px 0;font-size:15px}
+.cm-case p{margin-bottom:0}
+.cm-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+.cm-checklist label{display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 0;min-height:46px;margin:0;font-size:15px;font-weight:450;line-height:1.4;border-top:1px solid #e6eee5}
+.cm-checklist input{accent-color:#24623d;flex:none;width:20px;height:20px;margin:0}
+.cm-checklist label:has(input:checked){color:#1e6a41}
+.cm-box{padding:20px 24px}
+.cm-box .cm-period{margin:0;max-width:410px}
+.cm-box h3{font-size:18px;margin:21px 0 12px;padding-top:18px}
+.cm-metrics,.cm-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.cm-metric>div,.cm-assign{display:grid;grid-template-columns:minmax(0,1fr) minmax(154px,45%);gap:8px}
+.cm-metric label,.cm-assign label{margin:0 0 5px;font-size:14px}
+.cm-box input,.cm-box select,.cm-filters input,.cm-filters select,.cm-card input,.cm-card select{width:100%;display:block;min-width:0;max-width:100%;font:inherit;font-size:15px;font-weight:450;color:var(--ink);border:1px solid #cbd9ce;border-radius:9px;min-height:43px;background-color:#f9fbf8;padding:9px 10px}
+.cm-period input,.cm-card input{margin-top:6px}
+.cm-metric select,.cm-filters select,.cm-card select{padding-right:31px}
+.cm-metric select:disabled{opacity:1;color:#667369;background:#f4f6f3}
+.cm-box small{display:block;color:var(--mut);margin-top:17px}
+.cm-filters{margin:0 0 18px}
+.cm-filters input{background-color:white;flex:1;min-width:min(230px,100%)}
+.cm-filters select{background-color:white;width:auto}
+.cm-cards{grid-template-columns:repeat(auto-fit,minmax(min(312px,100%),1fr));gap:15px}
+.cm-card{padding:17px;min-width:0}
+.cm-card-head{justify-content:space-between}
+.cm-card-head label{margin:0;color:var(--mut);font-variant-numeric:tabular-nums;font-weight:650}
+.cm-card-head select{margin-left:auto;width:auto;border:0;font-size:14px;font-weight:590;border-radius:9px;background-color:#f1f3f1;min-height:38px}
+.cm-card-head select[data-tone="1"]{background-color:#e4effb;color:#25568b}
+.cm-card-head select[data-tone="2"]{background-color:#fff1d2;color:#875709}
+.cm-card-head select[data-tone="3"]{background-color:#d9f4e2;color:#235a34}
+.cm-card-head .link{font-size:22px;margin:0;padding:1px 6px}
+.cm-card textarea{line-height:1.38;color:var(--ink);letter-spacing:-.02em;font-size:17px;font-weight:600;border:1px solid transparent;display:block;margin:11px -6px 13px;padding:6px;width:calc(100% + 12px);background:transparent}
+.cm-card textarea:is(:hover,:focus){border-color:var(--ln);background:#fafcf8}
+.cm-assign label{min-width:0;color:#4c6455;font-size:13px;margin:0}
+.cm-assign input{font-size:14px}
+.cm-assign{grid-template-columns:minmax(0,1fr) minmax(137px,46%)}
+#cmMessage:empty{display:none}
+@container (max-width:840px){
+ .cm-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .cm-tabs button{padding:12px}
+ .cm-metrics{gap:14px}
+}
+@container (max-width:665px){
+ .cm-metrics,.cm-checklist{grid-template-columns:1fr}
+ .cm-flight{right:-1%;max-width:41%}
+ .cm-group summary{padding:14px;font-size:16px;gap:9px}
+ .cm-content,.cm-box{padding:0 15px 14px}
+ .cm-box{padding-top:16px}
+ .cm-content dl div{grid-template-columns:1fr;gap:3px}
+ .cm-actions{gap:6px}
+ .cm-actions button,.cm-actions summary,.cm-files .pop button{min-height:44px}
+ .cm-box input,.cm-filters input,.cm-card input,.cm-card select,.cm-filters select,.cm-metric select{font-size:16px}
+ .cm-card-head select{min-height:44px}
+ .cm-assign{grid-template-columns:minmax(0,1fr) minmax(146px,45%)}
+ .cm-cards{grid-template-columns:1fr}
+ .cm-group summary small{margin:0}
+}
+@container (max-width:505px){
+ .cm-flight{display:none}
+ .cm-banner{background:radial-gradient(circle at 105% -35%,#438460,#144738 64%);padding:19px}
+ .cm-banner h1{font-size:31px}
+ .cm-banner p{font-size:15px}
+ .cm-tabs{margin:12px 0 19px}
+ .cm-tabs button svg{display:none}
+ .cm-tabs button{padding:12px 9px;font-size:14px}
+ .cm-tabs small{font-size:12px}
+ .cm-filters select{width:100%}
+ .cm-heading{gap:10px}
+ .cm-card{padding:14px}
+ .cm-actions button,.cm-files summary{padding:8px 10px}
+ .cm-index{width:30px;height:30px}
+}
+@container (max-width:335px){
+ .cm-assign,.cm-metric>div{grid-template-columns:1fr}
+ .cm-tabs small{font-size:11px}
+ .cm-tabs button{font-size:13px}
+}

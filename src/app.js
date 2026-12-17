@@ -43,9 +43,11 @@ function createApp({ dbFile = ":memory:", password = "" } = {}) {
     const fmt = FORMATS[req.params.fmt];
     if (!fmt) return res.status(400).json({ error: "Formato inválido. Use xlsx, pptx, pdf ou docx." });
     try {
-      const title = `Planejamento Estratégico: ${req.plan.name}`;
-      const buf = await fmt.fn(content.buildModel(req.plan.data), title);
-      res.set({ "Content-Type": fmt.type, "Content-Disposition": `attachment; filename="planejamento-${slug(req.plan.name)}.${req.params.fmt}"` }).send(buf);
+      const comm = req.query.secao === "comunicacao";
+      const title = comm ? "Comunicação · "+req.plan.name : `Planejamento Estratégico: ${req.plan.name}`;
+      const buf = await fmt.fn(content.buildModel(req.plan.data,comm), title);
+      const prefix = comm ? "comunicacao" : "planejamento";
+      res.set({ "Content-Type": fmt.type, "Content-Disposition": `attachment; filename="${prefix}-${slug(req.plan.name)}.${req.params.fmt}"` }).send(buf);
     } catch (e) {
       console.error(e);
       res.status(500).json({ error: "Falha ao gerar o arquivo" });

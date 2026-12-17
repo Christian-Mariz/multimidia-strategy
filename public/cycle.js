@@ -1,5 +1,6 @@
 // Tela do ciclo pastoral. Edições passam pelo salvamento e pelas permissões do plano atual.
 const paths = {
+  com:"M3 6h8l9-4v16l-9-4H3V6zm8 0v8m-6 0 2 7h4l-2-7m13-6v4",
   sim:"M3 3v18h18M7 15l5-6 4 3 5-8M17 4h4v4",
   home:"M3 3h7v9H3zM14 3h7v5h-7zM3 16h7v5H3zM14 12h7v9h-7z",
   lead:"M12 21v-5m0-4a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 6 0 0 1 16 0M19 4l2-2M5 4 3 2",

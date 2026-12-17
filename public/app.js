@@ -1,6 +1,8 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let SC, plan, S = { f: {}, t: {} }, cur = location.hash === "#simulador" ? "sim" : "home", timer;
+const viewHash = {sim:"#simulador", com:"#comunicacao"};
+const hashView = () => Object.keys(viewHash).find(k=>viewHash[k]===location.hash) || "home";
+let SC, plan, S = { f: {}, t: {} }, cur = hashView(), timer;
 const OP = {};
 let restrictPlans = false, isAdmin = false;
 const access = apiAccess();
@@ -31,7 +33,7 @@ const hd = (t, h) => `<h2>${t}</h2><p class="hint">${h}</p>`;
 
 const V = {
   home: overview, sim: Simulator.view, lead: leaderView, inv: inventoryView, dx: diagnosisView, path: pathView,
-  ob: goalsView, cr: calendarView, p2: areaView,
+  ob: goalsView, cr: calendarView, p2: areaView, com: CommunicationPanel.view,
   mvv: () => hd("Missão, visão e valores", "Confira se as prioridades escolhidas estão a serviço da missão. Seja breve.") +
     [["m", "Missão", "A razão de existir da igreja: o que fazemos hoje e para quem."], ["v", "Visão", "O ponto aonde queremos chegar no prazo do plano, a imagem do futuro que orienta as decisões."], ["vl", "Valores (um por linha)", "Os princípios inegociáveis que guiam como agimos e decidimos no dia a dia."]]
       .map(([k, l, e]) => `<label>${l}</label><div class="hint" style="margin:0 0 4px">${e}</div>${ta("f|" + k, S.f[k], k === "vl" ? 6 : 3)}`).join(""),
@@ -53,10 +55,10 @@ function render() {
     return (section ? "<small>"+section+"</small>" : "") +
       `<button data-n="${k}" aria-current="${k === cur ? "page" : "false"}" class="${k === cur ? "on" : ""}"${k === 'canvas' ? ' aria-haspopup="dialog"' : ''}>${icon(k)}${esc(l)}</button>`;
   }).join("");
-  $("#exportMenu summary").textContent = cur === "sim" ? "Exportar simulação" : "Exportar";
+  $("#exportMenu summary").textContent = cur === "sim" ? "Exportar simulação" : cur === "com" ? "Exportar comunicação" : "Exportar";
   $("#main").dataset.view=cur;
   $("#main").innerHTML = V[cur]();
-  document.querySelectorAll("[data-f]").forEach((a) => (a.href = cur === "sim" ? "#simulador" : `/api/plans/${plan.id}/export/${a.dataset.f}`));
+  document.querySelectorAll("[data-f]").forEach(a => a.href = cur === "sim" ? "#simulador" : exportURL(a.dataset.f));
   prog();
 }
 let pendingSave = Promise.resolve();
@@ -71,8 +73,9 @@ function persist(target, snapshot) {
   });
   return pendingSave;
 }
-function save() {
-  S.cycleVersion = 1;
+function save(scope) {
+  // Uma edição apenas na Parte III preserva o formato do diagnóstico histórico.
+  if (scope !== "com") S.cycleVersion = 1;
   $("#st").textContent = "Salvando…";
   clearTimeout(timer);
   const target = plan;
@@ -98,6 +101,7 @@ async function open(id) {
   if (!id) return;
   plan = await api("/plans/" + id);
   Simulator.select("plan");
+  CommunicationPanel.reset();
   resetFilters();
   $("#st").textContent = "Salvo";
   S = structuredClone(plan.data); S.f = S.f || {}; S.t = S.t || {};
@@ -111,8 +115,8 @@ document.addEventListener("click", async (e) => {
   if (d.n === "canvas") { setMenu(false); openCanvas(); return; }
   if (d.n) {
     resetFilters(); cur = d.n;
-    if (cur === "sim" || location.hash === "#simulador") {
-      history.replaceState(null, "", location.pathname + location.search + (cur === "sim" ? "#simulador" : ""));
+    if (viewHash[cur] || hashView() !== "home") {
+      history.replaceState(null, "", location.pathname + location.search + (viewHash[cur] || ""));
     }
     render(); setMenu(false); $("#main").focus({preventScroll:true}); scrollTo(0, 0);
   }
@@ -172,8 +176,8 @@ init().catch(() => { $("#st").textContent = "Falha ao carregar o portal. Atualiz
 
 
 window.addEventListener("hashchange", () => {
-  if (!plan || (location.hash !== "#simulador" && cur !== "sim")) return;
-  cur = location.hash === "#simulador" ? "sim" : "home";
+  if (!plan || (hashView() === "home" && !viewHash[cur])) return;
+  cur = hashView();
   setMenu(false); render(); scrollTo(0, 0);
 });
 $("#copyrightYear").textContent = new Date().getFullYear();
@@ -204,11 +208,16 @@ document.addEventListener("click", event => {
 });
 
 // Exportar somente depois da última gravação, inclusive se a digitação acabou de terminar.
+function exportURL(format) {
+  const section = cur === "com" && !$("#canvas").open ? "?secao=comunicacao" : "";
+  return "/api/plans/" + plan.id + "/export/" + format + section;
+}
 async function exportPlan(format) {
   if (cur === "sim" && !$("#canvas").open) return Simulator.download(format);
+  const url = exportURL(format);
   try {
     await flush();
-    location.assign("/api/plans/" + plan.id + "/export/" + format);
+    location.assign(url);
   } catch {
     alert("Não foi possível salvar o plano. Confira as alterações antes de exportar.");
   }

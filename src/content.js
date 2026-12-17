@@ -1,5 +1,6 @@
 // Conteúdo do modelo de planejamento (perguntas, tabelas, áreas) e montagem do modelo de exportação.
 const Cycle = require("../public/cycle-model.js");
+const Communication = require("../public/communication-model.js");
 const ST = ["Não iniciada", "Em andamento", "Concluída"];
 const AC = ["Ação", "Responsável", "Prazo", "Custo (R$)", "Status"];
 
@@ -19,7 +20,7 @@ G.forEach(([g, qs]) => qs.forEach((q) => QA.push([g, q, "q" + QA.length])));
 const NAV = [
   ["home","Visão geral"], ["lead","Trilha do líder"], ["inv","Inventário"], ["dx","Diagnóstico"],
   ["path","Discipulado"], ["ob","Metas do semestre"], ["p2","Plano por área"], ["canvas","Visualizar plano"],
-  ["cr","Calendário"], ["mvv","Missão, visão e valores"], ["lt","Leitura do diagnóstico"],
+  ["cr","Calendário"], ["com","Comunicação"], ["mvv","Missão, visão e valores"], ["lt","Leitura do diagnóstico"],
   ["sw","Análise SWOT"], ["oc","Orçamento"]
 ];
 
@@ -40,7 +41,8 @@ AR.forEach((a, i) => (TB["ar" + i] = { t: a, c: AC, d: [["", "", "", "", ST[0]]]
 const rowsOf = (data, id) => (data.t && data.t[id]) || TB[id].d;
 
 // Converte os dados de um plano em seções tabulares usadas por todos os exportadores.
-function buildModel(data = {}) {
+function buildModel(data = {}, communicationOnly = false) {
+  if (communicationOnly) return Communication.model(data.communication);
   const f = (k) => (data.f && data.f[k]) || "";
   const m = [];
   // Preserve a exportação integral dos históricos enquanto ainda não foram editados no ciclo.
@@ -80,6 +82,7 @@ function buildModel(data = {}) {
     rs.forEach((r) => pa.push([a, f("n" + i), ...AC.map((_,j)=>j===2?Cycle.dateLabel(r[j]):r[j] || "")]));
   });
   m.push({ t: "Plano de ações por área", h: ["Área", "Necessidade"].concat(AC), r: pa });
+  if (data.communication && Object.keys(data.communication).length) m.push(...Communication.model(data.communication));
   return m;
 }
 
