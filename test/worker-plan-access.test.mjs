@@ -2,7 +2,44 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import worker from "../cloudflare/worker.mjs";
+import permissions from "../public/permissions.js";
 const sqlite = await import("node:sqlite").catch(() => null);
+
+test("Uma predefinição preenche só os módulos previstos e pode ser personalizada", () => {
+  const cases=[
+    ["Pastor",["lead","dx","inv","ob","cr"],[]],
+    ["Líder de ministério",["inv"],["ob","cr"]],
+    ["Secretaria",["cr"],["inv","ob"]],
+    ["Comunicação",["com"],["cr"]],
+    ["Tesouraria",["oc"],[]],
+    ["Consulta do plano",[],["inv","ob","cr"]]
+  ];
+  assert.equal(Object.keys(permissions.presets).length,cases.length);
+  for(const [name,write,read] of cases){
+    const preset=permissions.presets[name];
+    assert.ok(permissions.valid(preset),name);
+    const draft=permissions.normalize(preset);
+    const expected=permissions.all(0);
+    for(const key of read)expected[key]=1;
+    for(const key of write)expected[key]=2;
+    assert.deepEqual(draft,expected,name);
+    draft.oc=draft.oc===2?0:2;
+    assert.deepEqual(permissions.normalize(preset),expected,name);
+  }
+});
+
+test("As predefinições mantêm os agrupamentos e a proteção de dados do plano anterior", () => {
+  const data={f:{q2:"membros",tempo:"horas",q18:"receita"},t:{ar0:[["Visitas"]],ar7:[["Avisos"]],ob:[["Meta"]]}};
+  const pastor=permissions.normalize(permissions.presets.Pastor);
+  assert.equal(permissions.level(pastor,"home"),1);
+  for(const key of ["path","p2","canvas"])assert.equal(permissions.level(pastor,key),2);
+  assert.deepEqual(permissions.visible(data,pastor),{f:{q2:"membros",tempo:"horas"},t:{ar0:[["Visitas"]],ob:[["Meta"]]}});
+  const read=permissions.normalize(permissions.presets["Consulta do plano"]);
+  const before=permissions.visible(data,read);
+  assert.deepEqual(before,{f:{},t:{ar0:[["Visitas"]],ob:[["Meta"]]}});
+  assert.equal(permissions.merge(data,read,{f:{},t:{}},before).status,403);
+  assert.deepEqual(permissions.visible(data,null),data);
+});
 
 test("Cloudflare: permissões por plano, revogação e preservação de dados", { skip: !sqlite }, async () => {
   const connection = new sqlite.DatabaseSync(":memory:");
@@ -93,6 +130,23 @@ test("Cloudflare: permissões por plano, revogação e preservação de dados", 
       t:{oc:[["receita","restrito"]],ar7:[["Avisos"]],ar0:[["Visita","Equipe","2026-05-01","restrito","Em andamento","Acolher","Acompanhamento","Não","Rotina","Manter","","restrito","sim"]]},
       communication:{period:"2026"},custom:"restrito"};
     await put(planPath,200,admin,{data:filled,previousData:changed});
+    // O vínculo antigo segue integral até a confirmação dos níveis pelo administrador.
+    const initialAccess=async()=> (await (await get(planPath+"/access",200,admin)).json())[0];
+    const draft=permissions.normalize(permissions.presets.Pastor);
+    assert.equal((await initialAccess()).modules,null);
+    await put(accessPath,403,editor,{allowed:true,modules:draft});
+    assert.equal((await initialAccess()).modules,null);
+    await put(accessPath,204,admin,{allowed:true,modules:draft});
+    const session=cookieOf(await request("/api/login",200,{method:"POST",body:pastor}));
+    const limited=await (await get(planPath,200,session)).json();
+    assert.deepEqual(limited.modules,draft);
+    assert.deepEqual(limited.data,{f:{q2:"125"},t:{ar0:filled.t.ar0}});
+    assert.deepEqual((await (await get(planPath,200,admin)).json()).data,filled);
+    await get("/api/plans/2",404,session);
+    draft.dx=1;
+    await put(accessPath,204,admin,{allowed:true,modules:draft});
+    assert.deepEqual((await initialAccess()).modules,draft);
+    assert.equal(permissions.presets.Pastor.dx,2);
     await put(accessPath,204,admin,{allowed:true,modules:{dx:1,com:2}});
     const readPlan=async cookie=>await (await get(planPath,200,cookie)).json();
     const partial=await readPlan(editor);

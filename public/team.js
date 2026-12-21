@@ -108,6 +108,7 @@ async function showPermissions(member){
   if (!plan || !isAdmin) return;
   const id=plan.id, person=$("#accessPerson"), saveButton=$("#savePermissions");
   const editor=$("#accessEditor");
+  const preset=$("#accessPreset"), undo=$("#undoPermissions");
   const levels=["Sem acesso","Visualizar","Editar"];
   $("#planAccessName").textContent=plan.name;
   person.replaceChildren();
@@ -125,16 +126,39 @@ async function showPermissions(member){
     let current, saved;
     for (const p of people) person.add(new Option(`${p.name} · ${p.email}`,p.id));
     if (member) person.value=String(member);
+    const placeholder=new Option("Configuração atual","");
+    placeholder.disabled=true;
+    preset.replaceChildren(placeholder);
+    for(const name of Object.keys(PlanPermissions.presets)) preset.add(new Option(name,name));
     person.disabled=false;
     editor.inert=false;
     editor.hidden=false;
     const controls=()=>Array.from(planAccessMembers.querySelectorAll("select"));
     const values=()=>Object.fromEntries(controls().map(el=>[el.name,Number(el.value)]));
+    function describePreset(modules){
+      const list=new Intl.ListFormat("pt-BR");
+      return [[2,"Edita"],[1,"Consulta"]].map(([level,verb])=>{
+        const names=PlanPermissions.modules.filter(([key])=>modules[key]===level)
+          .map(([key,label])=>key==="inv"?"Atividades de todas as áreas do Inventário":label);
+        return names.length ? verb+" "+list.format(names)+". " : "";
+      }).join("");
+    }
     function refresh(){
-      const v=Object.values(values()), count=v.filter(Boolean).length;
+      const modules=values(), v=Object.values(modules), count=v.filter(Boolean).length;
+      const changed=Object.keys(modules).filter(k=>modules[k]!==saved[k]);
+      const reduced=changed.filter(k=>modules[k]<saved[k]).length;
       $("#accessSummary").textContent=count ? `${count} de ${v.length} módulos liberados` : "Sem acesso ao plano";
-      for(const el of controls()) el.dataset.value=el.value;
-      saveButton.disabled=JSON.stringify(values())===saved;
+      for(const el of controls()){
+        el.dataset.value=el.value;
+        el.closest("label").classList.toggle("accessChanged",changed.includes(el.name));
+      }
+      saveButton.disabled=!changed.length;
+      undo.hidden=saveButton.disabled;
+      placeholder.textContent=changed.length?"Personalizada":"Configuração atual";
+      const hint=preset.value ? describePreset(modules) : "Revise os módulos destacados. ";
+      $("#presetHint").textContent=changed.length
+        ? hint+(reduced ? `Salvar reduzirá o acesso em ${reduced} ${reduced===1?"módulo":"módulos"}.` : "As alterações só entram em vigor ao salvar.")
+        : preset.value ? hint+"Esses acessos já estão salvos." : "O modelo é opcional e preenche todos os módulos. Ajuste os níveis antes de salvar.";
       planAccessStatus.textContent="";
     }
     function show(){
@@ -144,16 +168,27 @@ async function showPermissions(member){
         <span>${esc(label)}<small>${esc(hint)}</small></span>
         <select name="${key}" aria-label="${esc(label)}">${levels.map((l,i)=>`<option value="${i}"${v[key]===i?" selected":""}>${l}</option>`).join("")}</select>
       </label>`).join("");
-      saved=JSON.stringify(values());refresh();
+      saved=values();
+      preset.value="";
+      refresh();
       planAccessMembers.scrollTop=0;
     }
     person.onchange=()=>{
       if(!saveButton.disabled && !confirm("Descartar as alterações de acesso ainda não salvas?"))person.value=String(current.id);
       else show();
     };
-    planAccessMembers.onchange=refresh;
+    undo.onclick=show;
+    preset.onchange=()=>{
+      const rules=PlanPermissions.presets[preset.value];
+      if(!rules)return;
+      const next=PlanPermissions.normalize(rules);
+      for(const el of controls())el.value=String(next[el.name]);
+      planAccessMembers.scrollTop=0;
+      refresh();
+    };
+    planAccessMembers.onchange=()=>{preset.value="";refresh();};
     for(const button of editor.querySelectorAll("[data-level]")){
-      button.onclick=()=>{for(const el of controls())el.value=button.dataset.level;refresh();};
+      button.onclick=()=>{for(const el of controls())el.value=button.dataset.level;preset.value="";refresh();};
     }
     saveButton.onclick=async ()=>{
       const modules=values(), allowed=Object.values(modules).some(Boolean);
@@ -163,7 +198,7 @@ async function showPermissions(member){
       planAccessStatus.textContent="Salvando…";
       try{
         await api(`/plans/${id}/access/${target}`,{method:"PUT",body:JSON.stringify({allowed,modules})});
-        current.allowed=allowed;current.modules=modules;saved=JSON.stringify(modules);
+        current.allowed=allowed;current.modules=modules;saved=modules;
         refresh();
         planAccessStatus.textContent=allowed?`Acessos de ${current.name} salvos.`:"Acesso ao plano removido.";
       } catch {
