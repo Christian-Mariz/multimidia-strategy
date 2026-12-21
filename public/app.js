@@ -47,12 +47,14 @@ const V = {
 const canView = key=>PlanPermissions.level(plan?.modules,key)>0;
 const canEdit = key=>PlanPermissions.level(plan?.modules,key)===2;
 const canAnswer = key=>canView(key==="contradicao"?"lt":PlanPermissions.field("f",key));
+// Uma pergunta compartilhada respeita tanto a leitura do Diagnóstico quanto o módulo de origem.
+const canEditField = (section,key)=>(cur!=="dx" || canEdit("dx")) && canEdit(PlanPermissions.field(section,key));
 function applyPermissions(root){
   if(!plan?.modules)return;
   for(const b of root.querySelectorAll("[data-n]")) b.hidden=!canView(b.dataset.n);
   for(const el of root.querySelectorAll("[data-k]")){
     const [section,key]=el.dataset.k.split("|");
-    if(!canEdit(PlanPermissions.field(section,key))) {
+    if(!canEditField(section,key)) {
       if(el.tagName==="TEXTAREA")el.readOnly=true;else el.disabled=true;
     }
   }
@@ -183,7 +185,7 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.k; if (!k) return;
   const p = k.split("|");
-  if (!canEdit(PlanPermissions.field(p[0],p[1])))return;
+  if (!canEditField(p[0],p[1]))return;
   if (p[0] === "f") S.f[p[1]] = e.target.value;
   else R(p[1])[+p[2]][+p[3]] = e.target.value;
   prog();

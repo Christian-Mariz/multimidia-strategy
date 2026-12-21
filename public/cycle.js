@@ -104,7 +104,8 @@ function leaderView() {
 function diagnosisView() {
   const keys = new Set(Cycle.focus.flatMap(q=>q.slice(1)));
   return titleRow("Diagnóstico inicial",`<span id="countDx" class="chip"></span>`)+
-    '<p class="hint">Se faltar um dado, registre quem vai apurá-lo e até quando. O tempo semanal também aparece na Trilha do líder.</p>'+
+    '<p class="hint">Se faltar um dado, registre quem vai apurá-lo e até quando.'+
+    (canAnswer("tempo") ? ' O tempo semanal também aparece na Trilha do líder.' : '')+'</p>'+
     Cycle.focus.filter(([,k])=>canAnswer(k)).map(([q,k,other],i)=>`<section class="question">${other?
       `<strong>${i+1}. ${esc(q)}</strong><div class="g2">${answer(k,"Pontos fortes")}${answer(other,"Desafios")}</div>` :
       answer(k,(i+1)+". "+q)}</section>`).join("")+
@@ -148,10 +149,10 @@ function activityLine({row:r,i,index,area},calendar=false) {
     ${calendar?`<span class="outcome">${esc(r[6])}</span>`:""}</button>`;
 }
 function discussion() {
-  const {hints,topics}=Cycle.review(S,SC.AR);
+  const {hints,topics}=Cycle.review(S,SC.AR,canView);
   const notes=list=>list.map(([label,text])=>`<p><b>${esc(label)}</b> — ${esc(text)}</p>`).join("");
   return `<details class="lesson"><summary>Sugestões para a reunião</summary>
-    <p class="hint">Leitura automática dos campos do plano. A decisão é da liderança.</p>
+    <p class="hint">As sugestões usam apenas os dados que você pode consultar. A decisão cabe à liderança.</p>
     ${hints.length?`<h3>O que simplificar ou pausar</h3>${notes(hints)}`:""}
     ${topics.length?`<h3>Prioridades a considerar</h3>${notes(topics)}`:""}
     ${!topics.length&&!hints.length?"<p>Revise os resultados com a equipe antes de assumir novas atividades.</p>":""}
@@ -163,7 +164,7 @@ function inventoryView() {
   const review = items.filter(a=>Cycle.active(a.row)&&!Cycle.ready(a.row));
   return titleRow("Inventário de atividades",plusButton("Nova atividade","action"))+
     '<p class="hint">Comece pelo que a igreja já faz. Abra uma atividade para decidir se deve manter, remodelar, pausar ou encerrar.</p>'+
-    loadAlert(items)+(canView("dx")?discussion():"")+
+    loadAlert(items)+(canView("inv")?discussion():"")+
     `<div class="filters">${icon("filter")}<select data-filter="decision" aria-label="Filtrar decisão">${options(Cycle.decisions,filterDecision,"Todas as decisões")}</select>
     <select data-filter="stage" aria-label="Filtrar etapa">${options([...Cycle.stages,Cycle.support],filterStage,"Todas as etapas")}</select>
     <small>${matches.length} de ${items.length}</small></div>
