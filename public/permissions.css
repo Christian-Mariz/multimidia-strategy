@@ -5,20 +5,24 @@
 #planAccessDialog {width:min(635px,95vw);padding:22px 24px;max-height:94dvh;overflow:auto}
 #planAccessName {margin:6px 0 10px;color:#29633e;font-weight:700;overflow-wrap:anywhere}
 #planAccessDialog .hint {margin-bottom:12px;font-size:13px}
-#planAccessDialog .who {display:flex;gap:15px;align-items:center;font-size:14px;margin:0}
-#planAccessDialog select {appearance:auto;padding:9px 10px;border:1px solid #ccd9cd;border-radius:8px;background:white;color:var(--ink);font-size:14px;min-width:0}
-#accessPerson {flex:1;max-width:100%;text-overflow:ellipsis}
+#planAccessDialog .who {display:grid;grid-template-columns:7rem minmax(0,1fr);gap:12px;align-items:center;font-size:14px;margin:0}
+#planAccessDialog select {padding:9px 30px 9px 10px;border:1px solid #ccd9cd;border-radius:8px;background-color:white;color:var(--ink);font-size:14px;min-width:0;text-overflow:ellipsis}
+#accessEditor .who {margin-top:9px}
+#presetHint {font-size:13px;color:#48604f;line-height:1.4;margin:8px 0 0}
+#undoPermissions {background:white;border-color:var(--ln);color:var(--ink);padding:9px 12px;font-size:14px}
+#undoPermissions:hover {background:#eff7eb}
 #planAccessDialog .batch,.accessActions {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 0;font-size:13px}
 .batch b,.accessActions small {margin-right:auto}
 .batch button {font-size:12px;padding:6px 9px;border-color:#c3d5c4;background:#f6f9f5;color:#244833}
-#planAccessMembers {max-height:clamp(155px,calc(92dvh - 400px),540px);overflow-y:auto;overscroll-behavior:contain;border-block:1px solid var(--ln);scrollbar-color:#bbcaba transparent}
+#planAccessMembers {max-height:clamp(155px,calc(92dvh - 440px),540px);overflow-y:auto;overscroll-behavior:contain;border-block:1px solid var(--ln);scrollbar-color:#bbcaba transparent}
 #planAccessMembers label {display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:10px 8px 10px 0;font-size:14px}
 #planAccessMembers label+label {border-top:1px solid #edf2ee}
+#planAccessMembers label.accessChanged {background:#f2f8ee;box-shadow:inset 3px 0 #659450;padding-left:10px}
 #planAccessMembers label span {min-width:0}
 #planAccessMembers small {display:block;font-size:12px;color:#596a60;font-weight:400;line-height:1.45;margin-top:2px}
-#planAccessMembers select {flex:0 0 135px;font-size:13px}
-#planAccessMembers select[data-value="1"] {background:#edf5ff;border-color:#cbdfef;color:#29567f}
-#planAccessMembers select[data-value="2"] {background:#e5f6e0;border-color:#bfdcb6;color:#235d2b}
+#planAccessMembers select {flex:0 0 135px;font-size:14px}
+#planAccessMembers select[data-value="1"] {background-color:#edf5ff;border-color:#cbdfef;color:#29567f}
+#planAccessMembers select[data-value="2"] {background-color:#e5f6e0;border-color:#bfdcb6;color:#235d2b}
 #savePermissions {background:#183d2b;color:white;font-size:14px;padding:10px 16px}
 #savePermissions:disabled {opacity:.5;cursor:default}
 #accessSummary,#planAccessStatus {font-size:13px;color:#265536}
@@ -35,9 +39,11 @@
 @media(max-width:540px){
   #planAccessDialog {padding:16px}
   #planAccessDialog .batch b {width:100%}
-  #planAccessDialog .who {gap:8px}
-  #planAccessMembers select {flex-basis:115px;padding:8px 4px}
+  #planAccessDialog .who {grid-template-columns:6rem minmax(0,1fr);gap:6px}
+  #planAccessMembers select {flex-basis:119px;padding:9px 24px 9px 6px;font-size:13px}
   #planAccessMembers label {font-size:13px;padding-right:0}
+  .accessActions {justify-content:flex-end}
+  .accessActions #accessSummary {flex-basis:100%}
   .accessActions #savePermissions {padding:9px 11px;font-size:13px}
   #accessSummary {font-size:12px}
 }

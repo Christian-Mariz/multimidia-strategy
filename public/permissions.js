@@ -20,6 +20,15 @@ const PlanPermissions = (()=>{
   const valid = v => object(v) && Object.entries(v).every(([k,x]) =>
     Object.hasOwn(allowed,k) && [0,1,2].includes(x));
   const normalize = v => ({...all(0),...v});
+  // Atalhos opcionais do formulário. Só os níveis por módulo são enviados ao salvar.
+  const presets = {
+    "Pastor": {lead:2,dx:2,inv:2,ob:2,cr:2},
+    "Líder de ministério": {inv:2,ob:1,cr:1},
+    "Secretaria": {inv:1,ob:1,cr:2},
+    "Comunicação": {com:2,cr:1},
+    "Tesouraria": {oc:2},
+    "Consulta do plano": {inv:1,ob:1,cr:1}
+  };
   function level(rules,key) {
     if(key==="home")return !rules || ["inv","ob","cr"].every(k=>level(rules,k)>0) ? 1:0;
     const k=owner[key] || key;
@@ -91,6 +100,6 @@ const PlanPermissions = (()=>{
     if(changed && submitted.cycleVersion===1)next.cycleVersion=1;
     return {data:next};
   }
-  return {modules,all,valid,normalize,level,field,visible,merge};
+  return {modules,presets,all,valid,normalize,level,field,visible,merge};
 })();
 if(typeof module!=="undefined")module.exports=PlanPermissions;

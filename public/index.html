@@ -47,9 +47,11 @@
   <p class="hint">Selecione uma pessoa e defina o acesso a cada módulo deste plano. Quem pode visualizar também pode exportar o conteúdo liberado.</p>
   <label class="who">Integrante<select id="accessPerson"></select></label>
   <div id="accessEditor" hidden>
+    <label class="who">Predefinição<select id="accessPreset" aria-describedby="presetHint"></select></label>
+    <p id="presetHint" aria-live="polite"></p>
     <div class="batch"><b>Todos os módulos</b><button data-level="0">Bloquear</button><button data-level="1">Visualizar</button><button data-level="2">Editar</button></div>
     <div id="planAccessMembers"></div>
-    <div class="accessActions"><small id="accessSummary"></small><button class="primary" id="savePermissions">Salvar acessos</button></div>
+    <div class="accessActions"><small id="accessSummary"></small><button type="button" id="undoPermissions" hidden>Desfazer</button><button class="primary" id="savePermissions">Salvar acessos</button></div>
   </div><p role="status" id="planAccessStatus"></p>
 </dialog>
 <main id="main" tabindex="-1"></main></div>
