@@ -1,5 +1,9 @@
 // A mesma regra é usada pelo portal, pelo Worker e pelos quatro exportadores.
 // As chaves q0…q29 e ar0…ar13 e as colunas originais permanecem estáveis.
+// Mapa da rodada 2 (índices a partir de zero, sem preencher colunas de planos antigos).
+// Atividades usam 0–12. Reservados 13 (exceção), 14 (resultado), 15 (data da avaliação)
+// e 16 (decisão pós-ciclo). Preservar ar7 e ar13 no formato original.
+// Metas usam 0–8. Reservados 9 (exceção), 10 (início) e 11 (resultado final).
 const Cycle = (() => {
   const stages = ["Alcançar", "Acolher", "Discipular", "Formar líderes", "Enviar e multiplicar"];
   const support = "Apoio essencial";
@@ -81,9 +85,12 @@ const Cycle = (() => {
     return "Confirme a data e a decisão de manter ou remodelar.";
   }
   // Sugestões locais para discussão. Não criam nem encerram atividades.
-  function review(data,areas) {
+  function review(data,areas,canView=()=>true) {
+    if (!canView("inv")) return {hints:[],topics:[]};
     const items = inventory(data,areas).filter(a=>active(a.row));
     const topics = [], hints = [];
+    // Uma resposta oculta não indica que a igreja ainda precisa levantar o dado.
+    const diagnosis = canView("dx");
     const missing = key => !filled(data.f?.[key]) || /^(não sei|a medir|sem dados)/i.test(String(data.f[key]).trim());
     const add = (stage,text) => {
       if (!topics.some(t => t[0] === stage)) topics.push([stage,text]);
@@ -99,14 +106,14 @@ const Cycle = (() => {
       else if (r[8] === "Evento" && !filled(r[12])) hints.push([name,"Antes de confirmar, combine como liberar tempo e quem acompanhará as pessoas depois."]);
       names.add(key);
     }
-    for (const {row:r} of selected(data)) {
+    for (const {row:r} of canView("ob") ? selected(data) : []) {
       if (r[8] && r[8] !== support && !items.some(a=>a.row[5]===r[8] && ready(a.row)))
         add(r[8],"Confirme quem sustentará a meta “"+(r[0]||"sem título")+"” na rotina.");
     }
-    if (missing("q13")) add("Acolher","Ainda faltam dados de visitantes. Meça quantos retornam antes de propor outro encontro.");
-    if (missing("q11")) add("Discipular","Defina quem recebe os novos convertidos e como confirmar a participação no primeiro encontro.");
-    if (missing("q10") || items.some(a=>a.row[7]==="Sim")) add("Formar líderes","Escolha uma tarefa para um aprendiz conduzir com supervisão. Verifique se isso libera tempo do pastor.");
-    if (!missing("q13") && !items.some(a=>a.row[5]==="Acolher" && ready(a.row)))
+    if (diagnosis && missing("q13")) add("Acolher","Ainda faltam dados de visitantes. Meça quantos retornam antes de propor outro encontro.");
+    if (diagnosis && missing("q11")) add("Discipular","Defina quem recebe os novos convertidos e como confirmar a participação no primeiro encontro.");
+    if ((diagnosis && missing("q10")) || items.some(a=>a.row[7]==="Sim")) add("Formar líderes","Escolha uma tarefa para um aprendiz conduzir com supervisão. Verifique se isso libera tempo do pastor.");
+    if (diagnosis && !missing("q13") && !items.some(a=>a.row[5]==="Acolher" && ready(a.row)))
       add("Acolher","Confira se todos os visitantes que pediram contato têm alguém para acompanhá-los.");
     return {hints, topics:topics.slice(0,3)};
   }

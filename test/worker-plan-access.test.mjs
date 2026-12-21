@@ -92,7 +92,30 @@ test("Cloudflare: permissões por plano, revogação e preservação de dados", 
     const filled={f:{q2:"125",q18:"restrito",n7:"transmissão",m:"missão"},
       t:{oc:[["receita","restrito"]],ar7:[["Avisos"]],ar0:[["Visita","Equipe","2026-05-01","restrito","Em andamento","Acolher","Acompanhamento","Não","Rotina","Manter","","restrito","sim"]]},
       communication:{period:"2026"},custom:"restrito"};
-    await put(planPath,200,admin,{data:filled,previousData:changed});
+    // Login com as permissões que o administrador configura para o pastor.
+    const modules={lead:2,inv:2,ob:2,cr:2,dx:2};
+    const legacy={...filled,f:{...filled.f,tempo:"2 horas",semana:"Quarta-feira"}};
+    await put(planPath,200,admin,{data:legacy,previousData:changed});
+    await put(accessPath,204,admin,{allowed:true,modules});
+    const pastorSession=cookieOf(await request("/api/login",200,{method:"POST",body:pastor}));
+    const openAsPastor=async()=> (await (await get(planPath,200,pastorSession)).json()).data;
+    const first=await openAsPastor();
+    assert.deepEqual(first.f,{q2:"125",tempo:"2 horas",semana:"Quarta-feira"});
+    assert.deepEqual(first.t,{ar0:legacy.t.ar0});
+    assert.ok(!first.communication);
+    const edited={...first,f:{...first.f,tempo:"3 horas"}};
+    await put(planPath,200,pastorSession,{data:edited,previousData:first});
+    assert.deepEqual(await openAsPastor(),edited);
+    for(const lead of [1,0]){
+      await put(accessPath,204,admin,{allowed:true,modules:{...modules,lead}});
+      const view=await openAsPastor();
+      assert.equal(view.f.tempo,lead ? "3 horas" : undefined);
+      assert.equal(view.f.semana,lead ? "Quarta-feira" : undefined);
+      await put(planPath,403,pastorSession,{data:{...view,f:{...view.f,tempo:"outra resposta"}},previousData:view});
+    }
+    const saved={...legacy,f:{...legacy.f,tempo:"3 horas"}};
+    assert.deepEqual((await (await get(planPath,200,admin)).json()).data,saved);
+    await put(planPath,200,admin,{data:filled,previousData:saved});
     await put(accessPath,204,admin,{allowed:true,modules:{dx:1,com:2}});
     const readPlan=async cookie=>await (await get(planPath,200,cookie)).json();
     const partial=await readPlan(editor);
